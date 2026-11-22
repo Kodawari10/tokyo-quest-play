@@ -24,6 +24,7 @@ function heroWear() {
   if (w === "umbrella") return `<path d="M150 10 q-46 22 -54 46 h108 q-8 -24 -54 -46z" fill="#f4b7c8" stroke="#e07a96"/><line x1="150" y1="56" x2="150" y2="150" stroke="#5c4652" stroke-width="3"/>`;
   if (w === "pack") return `<rect x="6" y="96" width="30" height="40" rx="8" fill="#7eb6d4"/>`;
   if (w === "happi") return `<path d="M30 100 h100 l8 50 H22z" fill="#e15b5b" opacity=".85"/>`;
+  if (w === "hanten") return `<path d="M28 96 h104 l10 58 H20z" fill="#3d5a80"/><path d="M48 112 h64" stroke="#f0c36a" stroke-width="4"/>`;
   return "";
 }
 function hero(x, foot, scale) {
@@ -575,6 +576,42 @@ const SCENE_BUILDERS = {
       <rect x="100" y="140" width="180" height="120" fill="#f7efe4"/>
       ${hero(500, 500, 0.95)}
       ${sign("カナルカフェ")}`);
+  },
+  mochi() {
+    return stage("mochi", "#f7e3c4", "#fff6ea", `
+      ${dressRoof(80, 40, 220, "#8a5a4a")}
+      <rect x="120" y="120" width="160" height="90" fill="#f7efe4"/>
+      <ellipse cx="430" cy="360" rx="70" ry="22" fill="#c4a35a"/>
+      <ellipse cx="430" cy="348" rx="46" ry="16" fill="#fff"/>
+      <rect x="560" y="250" width="14" height="70" rx="4" fill="#8a5a4a" transform="rotate(-20 567 285)"/>
+      <circle cx="250" cy="300" r="26" fill="#ffe3cf"/>
+      <path d="M226 320 h48 v36 h-48z" fill="#6a4038"/>
+      ${hero(680, 500, 0.9)}
+      ${sign("餅つき")}`);
+  },
+  kotatsu() {
+    return stage("kotatsu", "#fff1df", "#f7e3c4", `
+      ${dressRoof(40, 30, 200, "#c45c4a")}
+      <rect x="80" y="90" width="240" height="140" fill="#f7efe4"/>
+      <rect x="300" y="300" width="360" height="28" rx="8" fill="#c4a35a"/>
+      <path d="M250 328 h460 v70 q-20 16 -40 0 q-20 16 -40 0 q-20 16 -40 0 q-20 16 -40 0 q-20 16 -40 0 q-20 16 -40 0 v-70z" fill="#e07a4a"/>
+      <circle cx="390" cy="292" r="12" fill="#f0a050"/>
+      <circle cx="418" cy="286" r="11" fill="#f0a050"/>
+      <rect x="500" y="270" width="28" height="22" rx="4" fill="#7eb6d4"/>
+      <circle cx="220" cy="360" r="18" fill="#ffe3cf"/>
+      <circle cx="760" cy="350" r="16" fill="#ffe3cf"/>
+      ${hero(620, 470, 0.8)}
+      ${sign("こたつ")}`);
+  },
+  arcade() {
+    return stage("arcade", "#3a3358", "#f4b7c8", `
+      <rect x="80" y="160" width="280" height="180" rx="16" fill="#2a3148"/>
+      <rect x="520" y="150" width="200" height="200" rx="18" fill="#fff6ea" stroke="#f4b7c8" stroke-width="6"/>
+      <circle cx="180" cy="280" r="18" fill="#f0a050"/>
+      <circle cx="230" cy="290" r="16" fill="#fff"/>
+      <circle cx="280" cy="276" r="16" fill="#f4b7c8"/>
+      ${hero(430, 500, 0.85)}
+      ${sign("ゲーセン")}`);
   }
 };
 

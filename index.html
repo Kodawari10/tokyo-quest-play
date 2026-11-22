@@ -31,6 +31,52 @@
 
   <section id="game" class="screen" hidden>
     <div id="map"></div>
+    <div id="photo-bar" hidden>
+      <button type="button" data-filter="warm">暖色</button>
+      <button type="button" data-filter="sakura">桜</button>
+      <button type="button" data-filter="night">夜</button>
+      <button type="button" id="photo-save" class="btn primary">残す</button>
+      <button type="button" id="photo-download" class="btn">PNG</button>
+      <button type="button" id="photo-close" class="x" aria-label="Close photo">×</button>
+    </div>
+    <div id="arcade" class="modal" hidden>
+      <div class="card arcade-card">
+        <button id="arcade-close" class="x" type="button" aria-label="Close">×</button>
+        <h3>ゲームセンター</h3>
+        <p class="sub">GiGO 秋葉原5号館 · a claw and a photo booth</p>
+        <div class="tabs">
+          <button type="button" id="arcade-tab-ufo" class="tab on">UFO</button>
+          <button type="button" id="arcade-tab-puri" class="tab">プリクラ</button>
+        </div>
+        <div id="ufo-machine">
+          <div id="ufo-well">
+            <div id="ufo-claw"></div>
+            <div id="ufo-prizes"></div>
+          </div>
+          <div class="row-actions">
+            <button type="button" id="ufo-left" class="btn">←</button>
+            <button type="button" id="ufo-drop" class="btn primary">落とす ¥100</button>
+            <button type="button" id="ufo-right" class="btn">→</button>
+          </div>
+        </div>
+        <div id="puri-machine" hidden>
+          <div id="puri-frame"></div>
+          <div class="row-actions">
+            <button type="button" data-puri="heart">♥</button>
+            <button type="button" data-puri="sakura">桜</button>
+            <button type="button" data-puri="cat">猫</button>
+          </div>
+          <button type="button" id="puri-save" class="btn primary" style="width:100%">アルバムに残す Save</button>
+        </div>
+        <p id="plush-shelf" class="sub"></p>
+      </div>
+    </div>
+    <div id="hanabi" hidden>
+      <canvas id="hanabi-sky"></canvas>
+      <div id="hanabi-bank" aria-hidden="true"></div>
+      <p id="hanabi-caption">隅田川の花火</p>
+      <button type="button" id="hanabi-close">Enough</button>
+    </div>
     <header class="hud">
       <div class="pill who">
         <strong id="who-name">Tokyo Quest</strong>
@@ -48,6 +94,8 @@
         <button id="btn-train" class="icon-btn" aria-label="Train">🚃</button>
         <button id="btn-recenter" class="icon-btn" aria-label="Back to me">◎</button>
         <button id="btn-rain" class="icon-btn" aria-label="Soft rain">☂</button>
+        <button id="btn-hanabi" class="icon-btn" hidden aria-label="Watch the fireworks">花</button>
+        <button id="btn-camera" class="icon-btn" aria-label="Photo">📷</button>
         <button id="btn-sound" class="icon-btn" aria-label="Sound">🔔</button>
         <button id="btn-help" class="icon-btn" aria-label="How to play">?</button>
       </div>

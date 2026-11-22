@@ -1,5 +1,5 @@
 /* App shell for Tokyo Quest. Map tiles are a different origin and are not cached here. */
-const CACHE = "tokyo-quest-v6";
+const CACHE = "tokyo-quest-v8";
 const FILES = [
   "./",
   "./index.html",

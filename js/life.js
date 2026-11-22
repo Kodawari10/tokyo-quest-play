@@ -194,7 +194,8 @@ const WARDROBE = [
   { id: "hat", nameJa: "帽子", name: "Hat", price: 200 },
   { id: "scarf", nameJa: "マフラー", name: "Scarf", price: 180 },
   { id: "umbrella", nameJa: "傘", name: "Umbrella", price: 220 },
-  { id: "pack", nameJa: "リュック", name: "Pack", price: 260 }
+  { id: "pack", nameJa: "リュック", name: "Pack", price: 260 },
+  { id: "hanten", nameJa: "半纏", name: "Hanten", price: 240 }
 ];
 
 const STICKERS = [

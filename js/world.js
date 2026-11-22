@@ -624,6 +624,33 @@ const MISSIONS = [
     ],
     tipTitle: "Local tip",
     tip: "Winter oden is the pot that sits by the door of a small shop or a stall near the station. Daikon is the test. If the daikon is good, stay."
+  },
+  {
+    id: "mochi", secret: false, season: "fuyu", glyph: "rice", area: "Yanaka", areaJa: "谷中",
+    title: "Mochi pounding", titleJa: "餅つき",
+    blurb: "A grandma on a lane off Yanaka Ginza needs a second pair of hands.",
+    verb: "Pound", verbJa: "つく", kind: "rhythm",
+    prompt: "Tap the glowing mallet. Keep her beat.",
+    promptJa: "きねの拍",
+    reward: "The mochi is round. She ties a winter scarf on you."
+  },
+  {
+    id: "kotatsu", secret: false, season: "fuyu", glyph: "lane", area: "Yanaka", areaJa: "谷中",
+    after: "mochi",
+    title: "Under the kotatsu", titleJa: "こたつ",
+    blurb: "The same house, a little later. Mikan, tea, and a knock at the door.",
+    verb: "Sit", verbJa: "はいる", kind: "confirm",
+    prompt: "Friends come in from the cold. The mandarins are already peeled.",
+    promptJa: "みかんとお茶", button: "Lift the quilt", buttonJa: "入る",
+    reward: "Someone leaves a hanten on the chair. The quilt stays warm."
+  },
+  {
+    id: "arcade", secret: false, east: true, repeat: true, glyph: "arcade", area: "Akihabara", areaJa: "秋葉原",
+    title: "Game center", titleJa: "ゲームセンター",
+    blurb: "GiGO Akihabara 5. Move the claw, or sit for a purikura.",
+    verb: "Enter", verbJa: "入る", kind: "arcade",
+    prompt: "The carpet is purple. The prizes are round.",
+    promptJa: "ぬいぐるみ", button: "Step inside", buttonJa: "入る"
   }
 ];
 
@@ -692,7 +719,10 @@ const EXTRA_PLACES = [
   { id: "marunouchi", mission: "marunouchi", name: "Tokyo Station lights", nameJa: "東京駅の灯り", areaJa: "丸の内", lat: 35.68146, lng: 139.76657, osm: "way/1359348116", radius: 55 },
   { id: "roppongi", mission: "roppongi", name: "Roppongi Hills", nameJa: "六本木ヒルズ", areaJa: "六本木", lat: 35.66022, lng: 139.73005, osm: "way/568436245", radius: 55 },
   { id: "hatsumode", mission: "hatsumode", name: "Meiji Jingu hatsumode", nameJa: "明治神宮の初詣", areaJa: "原宿", lat: 35.67505, lng: 139.69948, osm: "way/469908925", radius: 65 },
-  { id: "oden", mission: "oden", name: "Shinjuku oden", nameJa: "新宿のおでん", areaJa: "新宿", lat: 35.6902, lng: 139.6994, osm: "node/6283384525", radius: 40 }
+  { id: "oden", mission: "oden", name: "Shinjuku oden", nameJa: "新宿のおでん", areaJa: "新宿", lat: 35.6902, lng: 139.6994, osm: "node/6283384525", radius: 40 },
+  { id: "mochi-yanaka", mission: "mochi", name: "Yanaka mochi house", nameJa: "谷中の餅つき", areaJa: "谷中", lat: 35.72815, lng: 139.76655, osm: "node/8691137817", radius: 42 },
+  { id: "kotatsu-yanaka", mission: "kotatsu", name: "Yanaka kotatsu", nameJa: "谷中のこたつ", areaJa: "谷中", lat: 35.72815, lng: 139.76655, osm: "node/8691137817", radius: 42 },
+  { id: "gigo5", mission: "arcade", name: "GiGO Akihabara 5", nameJa: "GiGO秋葉原5号館", areaJa: "秋葉原", lat: 35.6987515, lng: 139.770659, osm: "node/7656396948", radius: 40, repeat: true }
 ];
 
 const PLACES = STATIONS.map((s) => ({

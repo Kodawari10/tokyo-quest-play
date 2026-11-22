@@ -134,33 +134,165 @@ function crowdKind(i) {
   return pool[i % pool.length];
 }
 
-function spawnPerson(p, i) {
-  const h = here();
-  const at = townOffset(h.lat, h.lng, (i % 5) * 14 - 28, ((i * 3) % 5) * 12 - 24);
-  p.lat = at.lat;
-  p.lng = at.lng;
-  const angle = (i * 1.3) % (Math.PI * 2);
-  p.vx = Math.cos(angle) * 0.7;
-  p.vy = Math.sin(angle) * 0.7;
+let roadCache = [];
+let roadStamp = 0;
+
+function refreshRoads() {
+  if (!map || !map.getLayer("minor")) return;
+  const box = map.getContainer();
+  if (!box.clientWidth) return;
+  let feats = [];
+  try {
+    feats = map.queryRenderedFeatures(
+      [[4, 4], [box.clientWidth - 4, box.clientHeight - 4]],
+      { layers: ["path", "minor", "major"] }
+    );
+  } catch (err) { return; }
+  const lines = [];
+  feats.forEach((f) => {
+    const g = f.geometry;
+    if (!g) return;
+    const parts = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
+    parts.forEach((coords) => { if (coords && coords.length > 1) lines.push(coords); });
+  });
+  if (lines.length) roadCache = lines.slice(0, 48);
+}
+
+function lineMeters(coords) {
+  let n = 0;
+  for (let i = 0; i < coords.length - 1; i++) n += dist({ lng: coords[i][0], lat: coords[i][1] }, { lng: coords[i + 1][0], lat: coords[i + 1][1] });
+  return n;
+}
+
+function walkPoint(coords, along) {
+  let left = Math.max(0, along);
+  for (let i = 0; i < coords.length - 1; i++) {
+    const a = coords[i];
+    const b = coords[i + 1];
+    const len = dist({ lng: a[0], lat: a[1] }, { lng: b[0], lat: b[1] }) || 0.01;
+    if (left <= len) {
+      const t = left / len;
+      const lng = a[0] + (b[0] - a[0]) * t;
+      const lat = a[1] + (b[1] - a[1]) * t;
+      const east = (b[0] - a[0]) * mLng(lat);
+      const north = (b[1] - a[1]) * M_LAT;
+      const hyp = Math.hypot(east, north) || 1;
+      return { lng: lng, lat: lat, sideE: -north / hyp, sideN: east / hyp, fwdE: east / hyp, fwdN: north / hyp };
+    }
+    left -= len;
+  }
+  const last = coords[coords.length - 1];
+  return { lng: last[0], lat: last[1], sideE: 1, sideN: 0, fwdE: 0, fwdN: 1 };
+}
+
+function sameCorner(a, b) {
+  return dist({ lng: a[0], lat: a[1] }, { lng: b[0], lat: b[1] }) < 16;
+}
+
+function distToSegment(origin, a, b) {
+  const ax = (a[0] - origin.lng) * mLng(origin.lat);
+  const ay = (a[1] - origin.lat) * M_LAT;
+  const bx = (b[0] - origin.lng) * mLng(origin.lat);
+  const by = (b[1] - origin.lat) * M_LAT;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2));
+  return { d: Math.hypot(ax + dx * t, ay + dy * t), t: t };
+}
+
+function closestAlong(coords, origin) {
+  let best = { d: Infinity, along: 0 };
+  let acc = 0;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const a = coords[i];
+    const b = coords[i + 1];
+    const len = dist({ lng: a[0], lat: a[1] }, { lng: b[0], lat: b[1] }) || 0.01;
+    const hit = distToSegment(origin, a, b);
+    if (hit.d < best.d) best = { d: hit.d, along: acc + len * hit.t };
+    acc += len;
+  }
+  return best;
+}
+
+function assignSidewalk(p, i) {
+  if (performance.now() - roadStamp > 2000) { refreshRoads(); roadStamp = performance.now(); }
   p.kind = crowdKind(i);
   const color = CROWD_COLORS[i % CROWD_COLORS.length];
-  p.el.innerHTML = personSvg(p.kind, color);
+  const body = p.body;
+  if (p.kind === "couple") {
+    p.el.classList.add("couple");
+    body.innerHTML = personSvg("couple", color) + '<i class="hands"></i>' + personSvg("couple", CROWD_COLORS[(i + 3) % CROWD_COLORS.length]);
+  } else {
+    p.el.classList.remove("couple");
+    body.innerHTML = personSvg(p.kind, color);
+  }
   p.el.dataset.line = CROWD_LINES[p.kind] || "Just walking.";
+  const origin = here();
+  const near = [];
+  roadCache.forEach((line) => {
+    const hit = closestAlong(line, origin);
+    if (hit.d < 55 && lineMeters(line) > 8) near.push({ line: line, hit: hit });
+  });
+  if (!near.length) return false;
+  const pick = near[i % near.length];
+  p.coords = pick.line;
+  p.total = lineMeters(p.coords);
+  const spread = ((i % 5) - 2) * 8;
+  let along = pick.hit.along + spread;
+  along = ((along % p.total) + p.total) % p.total;
+  p.along = Math.min(p.total - 0.8, Math.max(0.8, along));
+  p.dir = i % 2 === 0 ? 1 : -1;
+  p.side = (i % 2 === 0 ? 1 : -1) * (p.kind === "couple" ? 12 : 14);
+  p.speed = 0.9 + (i % 4) * 0.15;
+  return true;
+}
+
+function placeOnSidewalk(p) {
+  const pos = walkPoint(p.coords, p.along);
+  const lng = pos.lng + (pos.sideE * p.side) / mLng(pos.lat);
+  const lat = pos.lat + (pos.sideN * p.side) / M_LAT;
+  p.lng = lng;
+  p.lat = lat;
+  p.marker.setLngLat([lng, lat]);
+  let face = Math.atan2(pos.fwdE, pos.fwdN) * 180 / Math.PI;
+  if (p.dir < 0) face += 180;
+  p.body.style.transform = "rotate(" + face + "deg)";
+}
+
+function turnCorner(p) {
+  const end = p.dir > 0 ? p.coords[p.coords.length - 1] : p.coords[0];
+  const next = roadCache.find((line) => line !== p.coords && (sameCorner(line[0], end) || sameCorner(line[line.length - 1], end)));
+  if (!next) {
+    p.dir *= -1;
+    p.along = p.dir > 0 ? 1 : p.total - 1;
+    return;
+  }
+  p.coords = next;
+  p.total = lineMeters(next);
+  if (sameCorner(next[0], end)) { p.along = 1.2; p.dir = 1; }
+  else { p.along = Math.max(1, p.total - 1.2); p.dir = -1; }
 }
 
 function ensureCrowd() {
   if (crowd.length || !map) return;
+  refreshRoads();
+  roadStamp = performance.now();
   for (let i = 0; i < 14; i++) {
     const el = document.createElement("button");
     el.type = "button";
     el.className = "pedestrian";
+    const body = document.createElement("span");
+    body.className = "ped-body";
+    el.appendChild(body);
     el.addEventListener("click", (ev) => {
       ev.stopPropagation();
       showToast(el.dataset.line || "Just walking.");
     });
     const marker = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([state.lng, state.lat]).addTo(map);
-    const p = { el, marker, lat: state.lat, lng: state.lng, vx: 0, vy: 0, kind: "salary" };
-    spawnPerson(p, i);
+    const p = { el, body, marker, lat: state.lat, lng: state.lng, kind: "salary" };
+    assignSidewalk(p, i);
+    if (p.coords) placeOnSidewalk(p);
     crowd.push(p);
   }
 }
@@ -181,11 +313,13 @@ function stepCrowd() {
   crowd.forEach((p, i) => {
     if (i >= cap) { p.el.style.display = "none"; return; }
     p.el.style.display = "";
-    const next = townOffset(p.lat, p.lng, p.vx * dt * 8, p.vy * dt * 8);
-    p.lat = next.lat;
-    p.lng = next.lng;
-    if (dist(h, p) > 48) spawnPerson(p, i);
-    p.marker.setLngLat([p.lng, p.lat]);
+    if (!p.coords) {
+      if (!assignSidewalk(p, i)) return;
+    }
+    p.along += p.dir * p.speed * dt * 3.2;
+    if (p.along >= p.total - 0.5 || p.along <= 0.5) turnCorner(p);
+    placeOnSidewalk(p);
+    if (dist(h, p) > 85) assignSidewalk(p, i);
   });
 }
 

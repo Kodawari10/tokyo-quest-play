@@ -130,6 +130,7 @@ const state = {
   eki: [],
   room: [],
   photos: [],
+  plush: [],
   draft: [],
   wear: "",
   ownedWear: [],
@@ -144,6 +145,11 @@ let rhythmStep = 0;
 let miniTimer = 0;
 let rhythmHits = 0;
 let lastTs = 0;
+let idleFor = 0;
+let photoMode = false;
+let photoFilter = "warm";
+let restPose = "";
+let wakeUntil = 0;
 let saveTimer = 0;
 let movedSinceSave = false;
 let waitTimer = 0;
@@ -172,6 +178,7 @@ function playableMissions() {
     if (m.east && !state.east) return false;
     if (m.season && m.season !== seasonId()) return false;
     if (m.rumor && !(state.rumors || []).includes(m.rumor)) return false;
+    if (m.after && !done(m.after)) return false;
     return true;
   });
 }
@@ -220,6 +227,7 @@ function save() {
     eki: state.eki || [],
     room: state.room || [],
     photos: state.photos || [],
+    plush: state.plush || [],
     wear: state.wear || "",
     ownedWear: state.ownedWear || [],
     rumors: state.rumors || [],
@@ -321,12 +329,14 @@ function initMap() {
     dragRotate: false,
     pitchWithRotate: false,
     keyboard: false,
-    doubleClickZoom: false
+    doubleClickZoom: false,
+    preserveDrawingBuffer: true
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }), "top-right");
   map.on("dragstart", () => { state.userPanned = true; });
   map.on("click", (e) => {
-    if (state.busy) return;
+    if (state.busy || photoMode) return;
+    if (e.originalEvent && e.originalEvent.target.closest(".char-marker")) return;
     state.dest = { lat: e.lngLat.lat, lng: e.lngLat.lng };
     state.userPanned = false;
   });
@@ -343,6 +353,14 @@ function initMap() {
   const el = document.createElement("div");
   el.className = "char-marker";
   el.innerHTML = spriteHtml();
+  el.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (restPose === "sit" || restPose === "yawn" || restPose === "nap") {
+      idleFor = 0;
+      restPose = "wake";
+      wakeUntil = performance.now() + 900;
+    }
+  });
   player = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([state.lng, state.lat]).addTo(map);
   map.on("zoom", syncZoomChrome);
   map.on("load", () => {
@@ -366,6 +384,7 @@ function wearSvg() {
   if (w === "umbrella") return `<path d="M62 6 q-18 10 -22 20 h44 q-4 -10 -22 -20z" fill="#f4b7c8" stroke="#e07a96"/><line x1="62" y1="26" x2="62" y2="78" stroke="#5c4652" stroke-width="1.4"/>`;
   if (w === "pack") return `<rect x="6" y="48" width="14" height="18" rx="4" fill="#7eb6d4"/>`;
   if (w === "happi") return `<path d="M22 48 h36 l4 28 H18z" fill="#e15b5b" opacity=".9"/>`;
+  if (w === "hanten") return `<path d="M20 46 h40 l6 32 H16z" fill="#3d5a80"/><path d="M28 54 h24" stroke="#f0c36a" stroke-width="2"/>`;
   return "";
 }
 function mapAvatar() {
@@ -469,12 +488,44 @@ function step(dt) {
     scheduleSave();
   }
   player.setLngLat([state.lng, state.lat]);
+  if (moving) {
+    idleFor = 0;
+    restPose = "";
+    state.emote = "";
+  } else if (restPose === "wake") {
+    if (performance.now() > wakeUntil) restPose = "";
+  } else if (!state.busy) {
+    idleFor += dt;
+    restPose = idleFor > 12 ? "nap" : idleFor > 7 ? "yawn" : idleFor > 3 ? "sit" : "";
+  }
   const sp = document.getElementById("sprite");
   if (sp) {
     sp.classList.toggle("walking", moving);
-    sp.classList.toggle("idle", !moving);
+    sp.classList.toggle("idle", !moving && !restPose);
+    sp.classList.toggle("sit", restPose === "sit" || restPose === "yawn" || restPose === "nap");
+    sp.classList.toggle("yawn", restPose === "yawn");
+    sp.classList.toggle("nap", restPose === "nap");
+    sp.classList.toggle("wake", restPose === "wake");
     sp.style.transform = `scaleX(${state.facing})`;
-    if (moving) state.emote = "";
+    const fold = restPose === "nap"
+      ? ["rotate(96 34 78)", "rotate(78 48 78)"]
+      : (restPose === "sit" || restPose === "yawn")
+        ? ["rotate(76 34 74)", "rotate(-76 48 74)"]
+        : ["", ""];
+    sp.querySelectorAll(".leg").forEach((leg, i) => {
+      if (fold[i]) leg.setAttribute("transform", fold[i]);
+      else leg.removeAttribute("transform");
+    });
+    const word = restPose === "nap" ? "zzz" : restPose === "yawn" ? "ふぁ" : "";
+    let bubble = sp.querySelector(".rest-bubble");
+    if (word) {
+      if (!bubble) {
+        bubble = document.createElement("div");
+        bubble.className = "rest-bubble";
+        sp.appendChild(bubble);
+      }
+      if (bubble.textContent !== word) bubble.textContent = word;
+    } else if (bubble) bubble.remove();
   }
   updateBubble();
   updateCompass();
@@ -554,6 +605,12 @@ function renderHud() {
   const fest = typeof festivalNow === "function" ? festivalNow() : null;
   const festLabel = fest ? " · " + festivalSpec().nameJa + (fest.done ? " まつり" : " " + fest.progress + "/3") : "";
   if (pocket) pocket.textContent = "¥" + state.yen + " · " + clockLabel() + " · " + (SEASON_LABEL[seasonId()] || "") + festLabel;
+  const hanabiBtn = document.getElementById("btn-hanabi");
+  if (hanabiBtn) {
+    const nearRiver = dist(here(), { lat: 35.714, lng: 139.8018 }) < 1600;
+    const playing = document.getElementById("hanabi") && !document.getElementById("hanabi").hidden;
+    hanabiBtn.hidden = !(seasonId() === "natsu" && done("fireworks") && nearRiver) || playing;
+  }
 }
 
 function renderQuest() {
@@ -920,11 +977,259 @@ function startScoop() {
     };
   });
 }
-function playFireworks() {
-  const el = document.getElementById("map");
-  if (!el) return;
-  el.classList.add("fireworks-on");
-  setTimeout(() => el.classList.remove("fireworks-on"), 6000);
+const hanabiSparks = [];
+let hanabiFrame = 0;
+let hanabiPaused = 0;
+
+function startHanabi() {
+  const root = document.getElementById("hanabi");
+  const canvas = document.getElementById("hanabi-sky");
+  if (!root || !canvas) return;
+  root.hidden = false;
+  const bank = document.getElementById("hanabi-bank");
+  if (bank && !bank.childElementCount && typeof personSvg === "function") {
+    for (let i = 0; i < 8; i++) {
+      const fig = document.createElement("span");
+      fig.className = "yukata";
+      fig.style.animationDelay = (i * 0.15) + "s";
+      fig.innerHTML = personSvg("yukata", i % 2 ? "#f4b7c8" : "#c9b6f0");
+      bank.appendChild(fig);
+    }
+  }
+  if (map) {
+    state.userPanned = true;
+    map.flyTo({ center: [139.8018, 35.714], zoom: 14.4, duration: 1100 });
+  }
+  hanabiSparks.length = 0;
+  const colors = ["#ffe08a", "#ff8fb3", "#fff6ea", "#9ad7ff", "#b7f0c8", "#ffb15a"];
+  const started = performance.now();
+  let ends = started + 38000;
+  let nextBoom = started + 280;
+  hanabiPaused = 0;
+  const ctx = canvas.getContext("2d");
+  function frame(now) {
+    if (root.hidden) return;
+    if (document.hidden) {
+      if (!hanabiPaused) hanabiPaused = now;
+      hanabiFrame = requestAnimationFrame(frame);
+      return;
+    }
+    if (hanabiPaused) {
+      const skip = now - hanabiPaused;
+      ends += skip;
+      nextBoom += skip;
+      hanabiPaused = 0;
+    }
+    if (now > ends) { stopHanabi(); return; }
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const dpr = Math.min(1.25, window.devicePixelRatio || 1);
+    const pw = Math.floor(w * dpr);
+    const ph = Math.floor(h * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(28, 32, 58, 0.22)";
+    ctx.fillRect(0, 0, w, h);
+    const waterY = h * 0.58;
+    if (now >= nextBoom && hanabiSparks.length < 64) {
+      const x = w * (0.16 + Math.random() * 0.68);
+      const y = h * (0.08 + Math.random() * 0.26);
+      const color = colors[(Math.random() * colors.length) | 0];
+      for (let i = 0; i < 12; i++) {
+        const a = (Math.PI * 2 * i) / 12;
+        const sp = 28 + (i % 3) * 16;
+        hanabiSparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color: color });
+      }
+      hanabiSparks.push({ x: x, y: y, vx: 40, vy: 0, life: 1, color: color, ring: true });
+      nextBoom = now + 700 + Math.random() * 450;
+    }
+    for (let i = hanabiSparks.length - 1; i >= 0; i--) {
+      const s = hanabiSparks[i];
+      s.life -= 0.018;
+      if (s.life <= 0) { hanabiSparks.splice(i, 1); continue; }
+      if (!s.ring) {
+        s.x += s.vx * 0.016;
+        s.y += s.vy * 0.016;
+        s.vy += 16 * 0.016;
+      }
+      ctx.globalAlpha = Math.max(0, s.life);
+      ctx.fillStyle = s.color;
+      ctx.strokeStyle = s.color;
+      if (s.ring) {
+        ctx.beginPath();
+        ctx.lineWidth = 2;
+        ctx.arc(s.x, s.y, (1 - s.life) * 46, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = Math.max(0, s.life) * 0.7;
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(s.x - s.vx * 0.05, s.y - s.vy * 0.05);
+        ctx.stroke();
+      }
+      const ry = waterY + (waterY - s.y) * 0.42;
+      if (ry > waterY && ry < h * 0.86) {
+        ctx.globalAlpha = Math.max(0, s.life) * 0.28;
+        ctx.beginPath();
+        ctx.ellipse(s.x, ry, 2.4, 1.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = "#9ad7ff";
+    ctx.fillRect(0, waterY, w, 3);
+    ctx.globalAlpha = 1;
+    hanabiFrame = requestAnimationFrame(frame);
+  }
+  cancelAnimationFrame(hanabiFrame);
+  hanabiFrame = requestAnimationFrame(frame);
+  renderHud();
+}
+
+function stopHanabi() {
+  cancelAnimationFrame(hanabiFrame);
+  hanabiFrame = 0;
+  hanabiSparks.length = 0;
+  const root = document.getElementById("hanabi");
+  if (root) root.hidden = true;
+  renderHud();
+}
+
+function playFireworks() { startHanabi(); }
+
+const PLUSHES = [
+  { id: "mikan-plush", nameJa: "みかんぬい", color: "#f0a050" },
+  { id: "mochi-plush", nameJa: "もちぬい", color: "#fffaf4" },
+  { id: "cat-plush", nameJa: "みけぬい", color: "#f4b7c8" },
+  { id: "bird-plush", nameJa: "ことりぬい", color: "#7eb6d4" }
+];
+let clawX = 18;
+let clawBusy = false;
+let puriMarks = ["heart"];
+
+function puriMarkup() {
+  const face = characterSvg(state.characterId) || "";
+  const marks = { heart: "♥", sakura: "桜", cat: "猫" };
+  const bits = puriMarks.map((id, i) => `<text x="${40 + i * 70}" y="36" font-size="22" fill="#e07a96">${marks[id] || ""}</text>`).join("");
+  return `<svg viewBox="0 0 320 210" xmlns="http://www.w3.org/2000/svg">
+    <rect width="320" height="210" rx="16" fill="#fff6ea"/>
+    <rect x="8" y="8" width="304" height="194" rx="14" fill="none" stroke="#f4b7c8" stroke-width="6"/>
+    <rect x="18" y="18" width="284" height="174" rx="12" fill="none" stroke="#ffe08a" stroke-width="3" stroke-dasharray="6 4"/>
+    ${bits}
+    <g transform="translate(40,48) scale(0.7)">${face.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "")}</g>
+    <g transform="translate(170,58) scale(0.55)">${face.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "")}</g>
+    <text x="160" y="196" text-anchor="middle" font-size="12" fill="#8a74a4">プリクラ · 秋葉原</text>
+  </svg>`;
+}
+
+function renderArcade() {
+  const prizes = document.getElementById("ufo-prizes");
+  if (prizes) {
+    prizes.innerHTML = PLUSHES.map((p, i) => `<i class="ufo-plush" data-plush="${p.id}" style="left:${18 + i * 22}%;background:${p.color}"></i>`).join("");
+  }
+  const claw = document.getElementById("ufo-claw");
+  if (claw) claw.style.left = clawX + "%";
+  const owned = (state.plush || []).map((id) => (PLUSHES.find((p) => p.id === id) || {}).nameJa).filter(Boolean);
+  const shelf = document.getElementById("plush-shelf");
+  if (shelf) shelf.textContent = owned.length ? "コレクション " + owned.join(" · ") : "まだ景品はない。";
+  const frame = document.getElementById("puri-frame");
+  if (frame) frame.innerHTML = puriMarkup();
+}
+
+function openArcade() {
+  closeCard();
+  state.busy = true;
+  const root = document.getElementById("arcade");
+  if (root) root.hidden = false;
+  renderArcade();
+}
+
+function closeArcade() {
+  const root = document.getElementById("arcade");
+  if (root) root.hidden = true;
+  state.busy = false;
+}
+
+function moveClaw(dir) {
+  clawX = Math.max(8, Math.min(92, clawX + dir * 8));
+  const claw = document.getElementById("ufo-claw");
+  if (claw) claw.style.left = clawX + "%";
+}
+
+function dropClaw() {
+  if (clawBusy) return;
+  if (state.yen < 100) { showToast("¥100 a play. You have ¥" + state.yen + "."); return; }
+  state.yen -= 100;
+  renderHud();
+  clawBusy = true;
+  const claw = document.getElementById("ufo-claw");
+  if (claw) {
+    claw.classList.remove("drop");
+    void claw.offsetWidth;
+    claw.classList.add("drop");
+  }
+  const spots = PLUSHES.map((p, i) => ({ id: p.id, x: 18 + i * 22 }));
+  spots.sort((a, b) => Math.abs(a.x - clawX) - Math.abs(b.x - clawX));
+  const near = spots[0];
+  const gap = Math.abs(near.x - clawX);
+  const chance = gap < 8 ? 0.72 : gap < 18 ? 0.34 : 0.1;
+  const won = Math.random() < chance;
+  setTimeout(() => {
+    clawBusy = false;
+    if (won) {
+      if (!state.plush) state.plush = [];
+      if (!state.plush.includes(near.id)) state.plush.push(near.id);
+      const name = (PLUSHES.find((p) => p.id === near.id) || {}).nameJa || "ぬい";
+      showToast(name + " が落ちた。");
+      chime();
+    } else showToast("The claw wobbled. Empty.");
+    save();
+    renderArcade();
+  }, 720);
+}
+
+function savePurikura() {
+  const svg = document.querySelector("#puri-frame svg");
+  if (!svg) return;
+  const xml = new XMLSerializer().serializeToString(svg);
+  const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 640;
+    canvas.height = 420;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff6ea";
+    ctx.fillRect(0, 0, 640, 420);
+    ctx.drawImage(img, 0, 0, 640, 420);
+    let data = "";
+    try { data = canvas.toDataURL("image/png"); } catch (err) { data = ""; }
+    URL.revokeObjectURL(url);
+    if (!data) { showToast("The booth jammed."); return; }
+    if (!state.photos) state.photos = [];
+    state.photos.unshift({ shot: data, stickers: puriMarks.map((id) => ({ id: id })), at: Date.now(), kind: "puri" });
+    state.photos = state.photos.slice(0, 8);
+    save();
+    chime();
+    showToast("プリクラをアルバムに残した。");
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); showToast("The booth jammed."); };
+  img.src = url;
+}
+
+function grantWear(id) {
+  if (!state.ownedWear) state.ownedWear = [];
+  if (!state.ownedWear.includes(id)) state.ownedWear.push(id);
+  state.wear = id;
+  paintCharacter();
 }
 function showFestival() {
   const spec = festivalSpec();
@@ -946,6 +1251,80 @@ function showFestival() {
   state.wear = "happi";
   paintCharacter();
 }
+function setPhotoMode(on) {
+  photoMode = !!on;
+  const game = document.getElementById("game");
+  game.classList.toggle("photo-mode", photoMode);
+  if (photoMode) game.dataset.filter = photoFilter;
+  const bar = document.getElementById("photo-bar");
+  if (bar) bar.hidden = !photoMode;
+  state.busy = photoMode;
+  if (photoMode) state.dest = null;
+}
+
+function snapMap(download) {
+  if (!map) return;
+  const src = map.getCanvas();
+  const canvas = document.createElement("canvas");
+  const sw = src.width || 960;
+  const sh = src.height || 540;
+  const w = Math.min(480, sw);
+  const h = Math.max(1, Math.round(w * sh / sw));
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(src, 0, 0, w, h);
+  const sample = ctx.getImageData(0, 0, w, h).data;
+  let colorful = 0;
+  for (let i = 0; i < sample.length; i += 80) {
+    if (sample[i] + sample[i + 1] + sample[i + 2] > 40) colorful += 1;
+  }
+  if (colorful < 24) { showToast("The map picture came out blank."); return; }
+  if (photoFilter === "warm") { ctx.fillStyle = "rgba(255, 176, 130, 0.2)"; ctx.fillRect(0, 0, w, h); }
+  else if (photoFilter === "sakura") { ctx.fillStyle = "rgba(255, 170, 196, 0.22)"; ctx.fillRect(0, 0, w, h); }
+  else { ctx.fillStyle = "rgba(18, 26, 58, 0.32)"; ctx.fillRect(0, 0, w, h); }
+  const finish = () => {
+    ctx.strokeStyle = "#f4b7c8";
+    ctx.lineWidth = 14;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+    ctx.fillStyle = "#e07a96";
+    ctx.font = "32px sans-serif";
+    ctx.fillText("♥", 22, 52);
+    ctx.fillText("♥", w - 52, h - 22);
+    let data = "";
+    try { data = canvas.toDataURL("image/png"); } catch (err) { showToast("This map picture could not be kept."); return; }
+    if (!state.photos) state.photos = [];
+    state.photos.unshift({ shot: data, stickers: [{ id: "heart" }], at: Date.now(), kind: "map", filter: photoFilter });
+    state.photos = state.photos.slice(0, 8);
+    save();
+    showToast("地図の写真を残した。");
+    if (!download) return;
+    const a = document.createElement("a");
+    a.href = data;
+    a.download = "tokyo-quest.png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+  const sprite = document.querySelector("#sprite svg");
+  const mapEl = document.getElementById("map");
+  if (!sprite || !mapEl) { finish(); return; }
+  const mr = sprite.getBoundingClientRect();
+  const br = mapEl.getBoundingClientRect();
+  const xml = new XMLSerializer().serializeToString(sprite);
+  const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
+  const img = new Image();
+  img.onload = () => {
+    const sx = w / br.width;
+    const sy = h / br.height;
+    ctx.drawImage(img, (mr.left - br.left) * sx, (mr.top - br.top) * sy, mr.width * sx, mr.height * sy);
+    URL.revokeObjectURL(url);
+    finish();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); finish(); };
+  img.src = url;
+}
+
 function captureScene() {
   const svg = document.querySelector("#scene-art svg");
   if (!svg) { showToast("The scene is not open."); return; }
@@ -1098,13 +1477,17 @@ function renderCard() {
       <button class="btn primary" id="timing-tap" style="width:100%">${m.kind === "thermo" ? "止める Stop" : "いま Now"}</button>`;
     requestAnimationFrame(() => runTiming(m.reward || "Nice timing."));
   } else if (m.kind === "rhythm") {
+    const beats = m.id === "mochi" ? ["ぺ", "っ", "ん"] : ["す", "す", "る"];
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
       <div class="rhythm">
-        <button type="button" data-beat="0">す</button>
-        <button type="button" data-beat="1">す</button>
-        <button type="button" data-beat="2">る</button>
+        <button type="button" data-beat="0">${beats[0]}</button>
+        <button type="button" data-beat="1">${beats[1]}</button>
+        <button type="button" data-beat="2">${beats[2]}</button>
       </div>`;
     requestAnimationFrame(runRhythm);
+  } else if (m.kind === "arcade") {
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <button class="btn primary" id="arcade-enter" style="width:100%">${esc(m.buttonJa || "入る")} ${esc(m.button || "Enter")}</button>`;
   } else if (m.kind === "gacha") {
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")} · 所持 ¥${state.yen}</p>
       <div class="capsule" id="capsule-stage">?</div>
@@ -1305,6 +1688,8 @@ function finish(detailLine) {
   coinPop("+" + (EARN[m.id] ?? 170));
   burst();
   if (m.id === "fireworks") playFireworks();
+  if (m.id === "mochi") grantWear("scarf");
+  if (m.id === "kotatsu") grantWear("hanten");
   if (festHit === "done") showFestival();
   else if (festHit === "lantern") showToast("提灯 " + festivalNow().progress + "/3");
   renderCard();
@@ -1365,8 +1750,10 @@ function bind() {
     const fortune = e.target.closest("[data-fortune]");
     const tale = e.target.closest("[data-tale]");
     const snap = e.target.closest("#snap-scene");
+    const enterArcade = e.target.closest("#arcade-enter");
     if (tale && state.storyOffer) { applyTale(Number(tale.dataset.tale)); renderCard(); return; }
     if (snap) { captureScene(); return; }
+    if (enterArcade) { openArcade(); return; }
     if (choice) {
       const m = missionById(cardPlace.mission);
       const c = m.choices.find((x) => x.id === choice.dataset.choice);
@@ -1386,7 +1773,7 @@ function bind() {
         }
       } else {
         rhythmHits = 0;
-        showToast("Off the beat. Follow the glowing bowl.");
+        showToast(missionById(cardPlace.mission).id === "mochi" ? "The mallet missed. Follow the glow." : "Off the beat. Follow the glowing bowl.");
       }
     } else if (pull) {
       pullGacha();
@@ -1488,6 +1875,61 @@ function bind() {
     applySky();
     syncRain();
     save();
+  });
+  const hanabiBtn = document.getElementById("btn-hanabi");
+  if (hanabiBtn) hanabiBtn.addEventListener("click", () => startHanabi());
+  const cameraBtn = document.getElementById("btn-camera");
+  if (cameraBtn) cameraBtn.addEventListener("click", () => setPhotoMode(true));
+  const photoBar = document.getElementById("photo-bar");
+  if (photoBar) {
+    photoBar.addEventListener("click", (e) => {
+      const filter = e.target.closest("[data-filter]");
+      if (!filter) return;
+      photoFilter = filter.dataset.filter;
+      document.getElementById("game").dataset.filter = photoFilter;
+    });
+  }
+  const photoSave = document.getElementById("photo-save");
+  const photoDownload = document.getElementById("photo-download");
+  const photoClose = document.getElementById("photo-close");
+  if (photoSave) photoSave.addEventListener("click", () => snapMap(false));
+  if (photoDownload) photoDownload.addEventListener("click", () => snapMap(true));
+  if (photoClose) photoClose.addEventListener("click", () => setPhotoMode(false));
+  const hanabiClose = document.getElementById("hanabi-close");
+  if (hanabiClose) hanabiClose.addEventListener("click", () => stopHanabi());
+  const arcadeClose = document.getElementById("arcade-close");
+  if (arcadeClose) arcadeClose.addEventListener("click", () => closeArcade());
+  const ufoLeft = document.getElementById("ufo-left");
+  const ufoRight = document.getElementById("ufo-right");
+  const ufoDrop = document.getElementById("ufo-drop");
+  if (ufoLeft) ufoLeft.addEventListener("click", () => moveClaw(-1));
+  if (ufoRight) ufoRight.addEventListener("click", () => moveClaw(1));
+  if (ufoDrop) ufoDrop.addEventListener("click", () => dropClaw());
+  const tabUfo = document.getElementById("arcade-tab-ufo");
+  const tabPuri = document.getElementById("arcade-tab-puri");
+  if (tabUfo && tabPuri) {
+    tabUfo.addEventListener("click", () => {
+      tabUfo.classList.add("on"); tabPuri.classList.remove("on");
+      document.getElementById("ufo-machine").hidden = false;
+      document.getElementById("puri-machine").hidden = true;
+    });
+    tabPuri.addEventListener("click", () => {
+      tabPuri.classList.add("on"); tabUfo.classList.remove("on");
+      document.getElementById("ufo-machine").hidden = true;
+      document.getElementById("puri-machine").hidden = false;
+      renderArcade();
+    });
+  }
+  const puriSave = document.getElementById("puri-save");
+  if (puriSave) puriSave.addEventListener("click", () => savePurikura());
+  document.getElementById("arcade").addEventListener("click", (e) => {
+    const mark = e.target.closest("[data-puri]");
+    if (!mark) return;
+    const id = mark.dataset.puri;
+    if (puriMarks.includes(id)) puriMarks = puriMarks.filter((x) => x !== id);
+    else puriMarks.push(id);
+    if (!puriMarks.length) puriMarks = ["heart"];
+    renderArcade();
   });
   document.getElementById("btn-book").addEventListener("click", () => renderBook());
   document.getElementById("btn-home").addEventListener("click", () => renderHome());
@@ -1808,7 +2250,11 @@ function renderBook() {
       return `<div class="toy${owned ? " on" : ""}"><b>${owned ? esc(c.nameJa) : "?"}</b><small>${c.rare ? "rare" : "capsule"}</small></div>`;
     }).join("");
     const found = state.toys.map((t) => `<div class="toy on"><b>${esc(t.nameJa)}</b><small>found</small></div>`).join("");
-    box.innerHTML = `<div class="badge-row">${badges}</div><p class="sub">Omamori. Tap one you own to carry it.</p><div class="toy-grid">${charms}</div><p class="sub">Gachapon</p><div class="toy-grid">${caps}</div><div class="toy-grid">${found}</div>`;
+    const plush = (state.plush || []).map((id) => {
+      const p = PLUSHES.find((x) => x.id === id);
+      return `<div class="toy on"><b>${esc(p ? p.nameJa : id)}</b><small>plush</small></div>`;
+    }).join("");
+    box.innerHTML = `<div class="badge-row">${badges}</div><p class="sub">Omamori. Tap one you own to carry it.</p><div class="toy-grid">${charms}</div><p class="sub">Gachapon</p><div class="toy-grid">${caps}</div><div class="toy-grid">${plush}${found}</div>`;
   } else {
     blurb.textContent = state.stamps.length + " places";
     box.innerHTML = passportHtml() + state.stamps.map((s) => `<button class="train-row" data-stamp="${esc(s.missionId)}">
@@ -1889,6 +2335,7 @@ function bootSelect() {
     state.eki = [];
     state.room = [];
     state.photos = [];
+    state.plush = [];
     state.draft = [];
     state.wear = "";
     state.ownedWear = [];
@@ -1932,6 +2379,7 @@ function bootSelect() {
       eki: data.eki || [],
       room: data.room || [],
       photos: data.photos || [],
+      plush: data.plush || [],
       wear: data.wear || "",
       ownedWear: data.ownedWear || [],
       rumors: data.rumors || [],
