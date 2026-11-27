@@ -313,7 +313,7 @@ function applyTale(choiceIndex) {
   prog.chapter += 1;
   if (!state.locals) state.locals = {};
   state.locals[offer.npc.id] = Math.min(4, prog.chapter);
-  if (prog.chapter === 2) giveToy({ id: "gift-" + offer.npc.id, name: "A small gift", nameJa: offer.npc.nameJa + "の贈り物" });
+  if (prog.chapter === 2) giveToy({ id: "friend-gift-" + offer.npc.id, name: "A small gift", nameJa: offer.npc.nameJa + "の贈り物" });
   if (prog.chapter >= 4) {
     state.yen += 120;
     if (typeof showToast === "function") showToast(offer.npc.nameJa + "から、お礼。 +¥120");

@@ -128,6 +128,12 @@ const SCENE_BUILDERS = {
       <rect x="70" y="70" width="820" height="300" rx="24" fill="#fff"/>
       <rect x="70" y="70" width="820" height="54" rx="24" fill="#ffb7c8"/>
       <text x="96" y="106" fill="#5c4652" font-size="26" font-family="Zen Maru Gothic, sans-serif">コンビニ</text>
+      <rect x="620" y="78" width="70" height="46" rx="4" fill="#d5ecff" stroke="#fff" stroke-width="3"/>
+      <rect x="700" y="78" width="70" height="46" rx="4" fill="#d5ecff" stroke="#fff" stroke-width="3"/>
+      <text x="630" y="106" fill="#5c4652" font-size="12">ピンポン</text>
+      <ellipse cx="250" cy="210" rx="28" ry="10" fill="#c45c4a"/>
+      <rect x="230" y="188" width="40" height="16" rx="4" fill="#e7c48a"/>
+      <text x="214" y="184" fill="#8a4d64" font-size="12">おでん</text>
       <rect x="120" y="160" width="430" height="200" rx="16" fill="#fff8f2" stroke="#f0d8cc"/>
       ${balls.map((c, i) => {
         const cx = 160 + (i % 3) * 120;

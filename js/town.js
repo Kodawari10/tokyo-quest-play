@@ -254,12 +254,13 @@ function assignSidewalk(p, i) {
   const body = p.body;
   if (p.kind === "couple") {
     p.el.classList.add("couple");
-    body.innerHTML = personSvg("couple", color) + '<i class="hands"><b></b><b></b></i>' + personSvg("couple", CROWD_COLORS[(i + 3) % CROWD_COLORS.length]);
+    body.innerHTML = personSvg("couple", color) + '<svg class="arms" viewBox="0 0 28 16" aria-hidden="true"><path class="arm l" d="M2 10 q6 -6 10 0" fill="none" stroke="#ffe3cf" stroke-width="2.4" stroke-linecap="round"/><path class="arm r" d="M26 10 q-6 -6 -10 0" fill="none" stroke="#ffe3cf" stroke-width="2.4" stroke-linecap="round"/><circle cx="14" cy="10" r="2.3" fill="#ffe3cf"/></svg>' + personSvg("couple", CROWD_COLORS[(i + 3) % CROWD_COLORS.length]);
   } else {
     p.el.classList.remove("couple");
     body.innerHTML = personSvg(p.kind, color);
   }
   p.el.dataset.line = CROWD_LINES[p.kind] || "Just walking.";
+  p.el.dataset.gait = p.kind;
   const origin = here();
   const near = [];
   roadCache.forEach((line) => {
@@ -355,11 +356,52 @@ function stepCrowd() {
   });
 }
 
+function furnSvg(kind) {
+  if (kind === "vend") return `<svg viewBox="0 0 28 40"><rect x="4" y="4" width="20" height="32" rx="3" fill="#f7efe4" stroke="#e7c9a8"/><rect x="7" y="8" width="14" height="14" rx="2" fill="#1c2438"/><circle cx="10" cy="13" r="2" fill="#f28aaa"/><circle cx="16" cy="13" r="2" fill="#7eb6d4"/><circle cx="13" cy="18" r="2" fill="#ffe08a"/><rect x="8" y="26" width="12" height="4" rx="1" fill="#5c4652"/></svg>`;
+  if (kind === "pole") return `<svg viewBox="0 0 36 40"><path d="M6 6 q12 4 24 0" fill="none" stroke="#5c4652" stroke-width="1"/><path d="M8 10 q10 6 20 -2" fill="none" stroke="#8a7080" stroke-width="1"/><rect x="16" y="8" width="3" height="30" fill="#c4b8a8"/></svg>`;
+  if (kind === "post") return `<svg viewBox="0 0 24 32"><rect x="6" y="6" width="12" height="16" rx="2" fill="#e15b5b"/><rect x="8" y="10" width="8" height="5" rx="1" fill="#fff"/><rect x="10" y="22" width="4" height="8" fill="#8a5a4a"/></svg>`;
+  if (kind === "bike") return `<svg viewBox="0 0 36 24"><circle cx="8" cy="16" r="5" fill="none" stroke="#5c4652"/><circle cx="26" cy="16" r="5" fill="none" stroke="#5c4652"/><path d="M8 16 L16 8 H24 L26 16" fill="none" stroke="#5c4652"/></svg>`;
+  if (kind === "plant") return `<svg viewBox="0 0 24 28"><rect x="7" y="16" width="10" height="8" rx="2" fill="#c45c4a"/><ellipse cx="12" cy="12" rx="6" ry="5" fill="#8ed4a8"/><ellipse cx="8" cy="10" rx="3" ry="4" fill="#6fbf90"/></svg>`;
+  if (kind === "noren") return `<svg viewBox="0 0 32 28"><rect x="4" y="4" width="24" height="4" fill="#8a5a4a"/><path d="M4 8 h8 v14 q-4 3 -8 0z" fill="#f28aaa"/><path d="M12 8 h8 v16 q-4 3 -8 0z" fill="#f4b7c8"/><path d="M20 8 h8 v12 q-4 3 -8 0z" fill="#f28aaa"/></svg>`;
+  if (kind === "chochin") return `<svg viewBox="0 0 20 32"><line x1="10" y1="2" x2="10" y2="8" stroke="#8a5a4a"/><rect x="4" y="8" width="12" height="16" rx="6" fill="#e15b5b"/><rect x="7" y="13" width="6" height="6" rx="2" fill="#ffe7ae"/></svg>`;
+  if (kind === "crossing") return `<svg viewBox="0 0 36 28"><rect x="4" y="4" width="4" height="20" fill="#e15b5b"/><rect x="4" y="4" width="20" height="4" fill="#e15b5b"/><rect x="16" y="10" width="14" height="3" fill="#fff"/><rect x="16" y="16" width="14" height="3" fill="#fff"/></svg>`;
+  return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#d7dde6" stroke="#8a7080"/><path d="M12 6 v12 M6 12 h12" stroke="#8a7080" stroke-width="1"/></svg>`;
+}
+
+let furnMarkers = [];
+let furnAt = null;
+
+function syncFurniture() {
+  if (!map || map.getZoom() < 16 || document.hidden) {
+    furnMarkers.forEach((m) => { m.el.style.display = "none"; });
+    return;
+  }
+  const h = here();
+  if (!furnMarkers.length) {
+    [["vend", 22, 14], ["pole", -30, 20], ["post", 34, -8], ["bike", -18, -22], ["plant", 12, 28], ["noren", -8, 18], ["chochin", 26, -20], ["manhole", 4, 6], ["crossing", -40, 8]].forEach(([kind, e, n], i) => {
+      const el = document.createElement("div");
+      el.className = "furn " + kind;
+      el.innerHTML = furnSvg(kind);
+      const marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([h.lng, h.lat]).addTo(map);
+      furnMarkers.push({ marker: marker, e: e, n: n, el: el });
+    });
+    furnAt = null;
+  }
+  furnMarkers.forEach((item) => { item.el.style.display = ""; });
+  if (furnAt && dist(h, furnAt) < 80) return;
+  furnAt = { lat: h.lat, lng: h.lng };
+  furnMarkers.forEach((item) => {
+    const at = townOffset(h.lat, h.lng, item.e, item.n);
+    item.marker.setLngLat([at.lng, at.lat]);
+  });
+}
+
 function syncTown() {
   if (!map) return;
   stepCrowd();
   syncCritters();
   syncTrain();
+  syncFurniture();
   const z = map.getZoom();
   if (z < 15.8) {
     if (clusterKey) clearClusters();

@@ -148,6 +148,7 @@ let miniTimer = 0;
 let rhythmHits = 0;
 let lastTs = 0;
 let idleFor = 0;
+let walkEase = 0;
 let photoMode = false;
 let photoFilter = "warm";
 let restPose = "";
@@ -429,6 +430,16 @@ function visiblePlaces() {
   }
   return out;
 }
+function pinCat(m) {
+  const id = m.id;
+  const food = /onigiri|ramen|soba|dagashi|depachika|kakigori|oden|mochi|yakiimo|sakura|lion|hoppy/.test(id);
+  const bath = /sento/.test(id);
+  const shrine = /shrine|kanda|inari|neko|suwa|hatsumode|senso|tori/.test(id);
+  const station = id === "station";
+  const park = /park|momiji|hanami|meguro|valley|sky/.test(id);
+  const mark = food ? "食" : bath ? "湯" : shrine ? "社" : station ? "駅" : park ? "緑" : "店";
+  return `<i class="pin-cat" aria-hidden="true">${mark}</i>`;
+}
 function buildMarkers() {
   if (!map) return;
   poiMarkers.forEach((mk) => mk.remove());
@@ -442,7 +453,7 @@ function buildMarkers() {
     el.type = "button";
     el.className = "pin-marker";
     const art = (HOUSE[m.glyph] || HOUSE.lane)();
-    el.innerHTML = `<div class="${cls}">${art}<em class="pin-tag">${esc(p.nameJa)}</em></div>`;
+    el.innerHTML = `<div class="${cls}">${pinCat(m)}<em class="pin-tag">${esc(p.nameJa)}</em>${art}</div>`;
     el.addEventListener("click", (ev) => {
       ev.stopPropagation();
       if (state.busy) return;
@@ -479,8 +490,9 @@ function step(dt) {
     }
   }
   const moving = !!(vx || vy);
+  walkEase = moving ? Math.min(1, walkEase + dt * 2.4) : Math.max(0, walkEase - dt * 3.2);
   if (moving) {
-    let speed = (state.hurry || state.keys.hurry) ? HURRY : WALK;
+    let speed = ((state.hurry || state.keys.hurry) ? HURRY : WALK) * Math.max(0.15, walkEase);
     if (state.charm === "kotsu" && (state.hurry || state.keys.hurry)) speed = 36;
     state.lat += (vy * speed * dt) / M_LAT;
     state.lng += (vx * speed * dt) / mLng(state.lat);
@@ -510,6 +522,9 @@ function step(dt) {
     sp.classList.toggle("yawn", restPose === "yawn");
     sp.classList.toggle("nap", restPose === "nap");
     sp.classList.toggle("wake", restPose === "wake");
+    const glance = nearbyPlace();
+    sp.classList.toggle("look-east", !moving && !!glance && glance.lng > state.lng);
+    sp.classList.toggle("look-west", !moving && !!glance && glance.lng <= state.lng);
     sp.style.transform = `scaleX(${state.facing})`;
     const fold = restPose === "nap"
       ? ["rotate(96 34 78)", "rotate(78 48 78)"]
@@ -890,6 +905,9 @@ function openEncounter(kind) {
   const box = document.getElementById("encounter");
   box.hidden = false;
   box.dataset.kind = kind;
+  if (kind === "shower" && typeof personSvg === "function") {
+    document.getElementById("enc-play").innerHTML = `<div class="share-rain" aria-hidden="true"><i class="share-brolly"></i>${personSvg("salary", "#7eb6d4")}${personSvg("student", "#f4b7c8")}</div>`;
+  }
   if (kind === "mood") {
     document.getElementById("enc-yes").hidden = true;
     document.getElementById("enc-play").innerHTML = `<div class="choices">
@@ -1052,6 +1070,9 @@ function startHanabi() {
       rings.forEach((ring) => {
         if (!ring) return;
         for (let i = 0; i < ring.length; i += 4) {
+          const lng = ring[i][0];
+          const lat = ring[i][1];
+          if (lng < 139.788 || lng > 139.812 || lat < 35.698 || lat > 35.732) continue;
           const p = map.project(ring[i]);
           if (p.x > -30 && p.y > 40 && p.x < box.clientWidth + 30 && p.y < box.clientHeight - 20) pts.push(p);
         }
@@ -1092,19 +1113,21 @@ function startHanabi() {
       let x = w * (0.16 + Math.random() * 0.68);
       let y = h * (0.08 + Math.random() * 0.26);
       let reflectY = waterY;
+      let onRiver = false;
       if (waterPts.length) {
         const wp = waterPts[(Math.random() * waterPts.length) | 0];
         x = wp.x;
         reflectY = wp.y;
         y = Math.max(28, wp.y - 70 - Math.random() * 90);
+        onRiver = true;
       }
       const color = colors[(Math.random() * colors.length) | 0];
       for (let i = 0; i < 12; i++) {
         const a = (Math.PI * 2 * i) / 12;
         const sp = 28 + (i % 3) * 16;
-        hanabiSparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color: color, reflectY: reflectY, spawnY: y });
+        hanabiSparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color: color, reflectY: reflectY, spawnY: y, onRiver: onRiver });
       }
-      hanabiSparks.push({ x: x, y: y, vx: 40, vy: 0, life: 1, color: color, ring: true, reflectY: reflectY, spawnY: y });
+      hanabiSparks.push({ x: x, y: y, vx: 40, vy: 0, life: 1, color: color, ring: true, reflectY: reflectY, spawnY: y, onRiver: onRiver });
       nextBoom = now + 700 + Math.random() * 450;
     }
     for (let i = hanabiSparks.length - 1; i >= 0; i--) {
@@ -1135,7 +1158,7 @@ function startHanabi() {
         ctx.stroke();
       }
       const ry = (s.reflectY || waterY) + (s.y - (s.spawnY || s.y)) * 0.15;
-      if (ry > h * 0.35 && ry < h * 0.92) {
+      if (s.onRiver && ry > h * 0.35 && ry < h * 0.92) {
         ctx.globalAlpha = Math.max(0, s.life) * 0.28;
         ctx.beginPath();
         ctx.ellipse(s.x, ry, 2.4, 1.1, 0, 0, Math.PI * 2);
