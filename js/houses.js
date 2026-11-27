@@ -6,8 +6,8 @@ function houseSvg(inner) {
 function houseFace(x, y) {
   return `<ellipse cx="${x - 7}" cy="${y + 3}" rx="2.6" ry="1.3" fill="#f3a8b8"/>
     <ellipse cx="${x + 7}" cy="${y + 3}" rx="2.6" ry="1.3" fill="#f3a8b8"/>
-    <circle cx="${x - 3.1}" cy="${y}" r="1.15" fill="#5c4652"/>
-    <circle cx="${x + 3.1}" cy="${y}" r="1.15" fill="#5c4652"/>
+    <circle class="blink-eye" cx="${x - 3.1}" cy="${y}" r="1.15" fill="#5c4652"/>
+    <circle class="blink-eye" cx="${x + 3.1}" cy="${y}" r="1.15" fill="#5c4652"/>
     <path d="M${x - 1.6} ${y + 2.4} q1.6 1.5 3.2 0" fill="none" stroke="#c47a88" stroke-width="0.8" stroke-linecap="round"/>`;
 }
 function kawara(x, y, w, fill) {

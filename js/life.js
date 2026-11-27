@@ -313,6 +313,11 @@ function applyTale(choiceIndex) {
   prog.chapter += 1;
   if (!state.locals) state.locals = {};
   state.locals[offer.npc.id] = Math.min(4, prog.chapter);
+  if (prog.chapter === 2) giveToy({ id: "gift-" + offer.npc.id, name: "A small gift", nameJa: offer.npc.nameJa + "の贈り物" });
+  if (prog.chapter >= 4) {
+    state.yen += 120;
+    if (typeof showToast === "function") showToast(offer.npc.nameJa + "から、お礼。 +¥120");
+  }
   state.rewardLine = (state.rewardLine || "") + " " + choice.reply;
   state.storyOffer = null;
   save();
@@ -372,10 +377,34 @@ function ekiHtml() {
   }).join("") + `<p class="sub">${got.length} / ${STATIONS.length} station stamps. Each new gate pays ¥30.</p>`;
 }
 
+const RALLY = [
+  { id: "shibuya", nameJa: "渋谷", lat: 35.6595, lng: 139.7016 },
+  { id: "shinjuku", nameJa: "新宿", lat: 35.6906, lng: 139.7005 },
+  { id: "yanaka", nameJa: "谷中", lat: 35.72766, lng: 139.76697 },
+  { id: "nezu", nameJa: "根津", lat: 35.72, lng: 139.76076 },
+  { id: "asakusa", nameJa: "浅草", lat: 35.7124, lng: 139.7965 },
+  { id: "ueno", nameJa: "上野", lat: 35.7142, lng: 139.7732 },
+  { id: "kagura", nameJa: "神楽坂", lat: 35.7015, lng: 139.7412 },
+  { id: "shimokita", nameJa: "下北沢", lat: 35.6616, lng: 139.6685 }
+];
+function noteRally() {
+  if (!state.rally) state.rally = [];
+  const h = here();
+  RALLY.forEach((q) => {
+    if (state.rally.includes(q.id) || dist(h, q) > 450) return;
+    state.rally.push(q.id);
+    if (typeof showToast === "function") showToast(q.nameJa + " のスタンプ");
+    save();
+  });
+}
+function rallyHtml() {
+  const got = new Set(state.rally || []);
+  return `<p class="sub">町のスタンプラリー</p><div class="passport">${RALLY.map((q) => `<span class="${got.has(q.id) ? "on" : ""}">${q.nameJa}</span>`).join("")}</div>`;
+}
 function passportHtml() {
   const wards = ["渋谷区", "新宿区", "世田谷区", "台東区", "千代田区", "中央区", "港区", "杉並区", "武蔵野市", "目黒区"];
   const got = new Set((state.stamps || []).map((s) => s.wardJa));
-  return `<div class="passport">${wards.map((w) => `<span class="${got.has(w) ? "on" : ""}">${w}</span>`).join("")}</div>`;
+  return rallyHtml() + `<div class="passport">${wards.map((w) => `<span class="${got.has(w) ? "on" : ""}">${w}</span>`).join("")}</div>`;
 }
 
 function friendsHtml() {

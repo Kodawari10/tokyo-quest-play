@@ -44,7 +44,9 @@ let trainT = 0;
 
 function critterSvg(kind) {
   if (kind === "cat") return `<svg viewBox="0 0 32 24"><ellipse cx="16" cy="16" rx="10" ry="6" fill="#f0a050"/><path d="M8 10 l3 4 2-3z M22 10 l-2 4 -2-3z" fill="#f0a050"/></svg>`;
-  if (kind === "bird") return `<svg viewBox="0 0 32 20"><ellipse cx="14" cy="12" rx="6" ry="4" fill="#5c4652"/><path d="M18 10 l8 -4 -6 4z" fill="#5c4652"/></svg>`;
+  if (kind === "crow") return `<svg viewBox="0 0 32 20"><ellipse cx="14" cy="12" rx="7" ry="4" fill="#3a3040"/><path d="M20 11 l8 -3 -6 3z" fill="#f0c36a"/></svg>`;
+  if (kind === "pigeon") return `<svg viewBox="0 0 32 20"><ellipse cx="14" cy="12" rx="7" ry="4" fill="#d7d2c8"/><path d="M18 10 l8 -4 -6 4z" fill="#b7b0a4"/><circle cx="10" cy="11" r="1" fill="#5c4652"/></svg>`;
+  if (kind === "koi") return `<svg viewBox="0 0 36 18"><ellipse cx="16" cy="9" rx="12" ry="5" fill="#f28aaa"/><path d="M26 9 l8 -5 v10z" fill="#f4b7c8"/><circle cx="8" cy="8" r="1" fill="#5c4652"/></svg>`;
   if (kind === "bike") return `<svg viewBox="0 0 36 24"><circle cx="8" cy="16" r="5" fill="none" stroke="#5c4652"/><circle cx="26" cy="16" r="5" fill="none" stroke="#5c4652"/><path d="M8 16 L16 8 L26 16" fill="none" stroke="#5c4652"/></svg>`;
   return `<svg viewBox="0 0 36 24"><rect x="6" y="8" width="22" height="10" rx="4" fill="#f4e2c4" stroke="#e0c4a0"/><circle cx="12" cy="18" r="3" fill="#5c4652"/><circle cx="24" cy="18" r="3" fill="#5c4652"/></svg>`;
 }
@@ -61,7 +63,7 @@ function syncCritters() {
   critterMarkers.forEach((m) => m.remove());
   critterMarkers = [];
   critterAt = { lat: h.lat, lng: h.lng };
-  [["cat", 28, 18], ["bird", -36, 22], ["bike", 16, -30], ["scooter", -22, -16]].forEach(([kind, e, n]) => {
+  [["cat", 28, 18], ["crow", -36, 22], ["pigeon", 40, -12], ["koi", 8, -34], ["bike", 16, -30]].forEach(([kind, e, n]) => {
     const at = townOffset(h.lat, h.lng, e, n);
     const el = document.createElement("div");
     el.className = "critter " + kind;
@@ -155,7 +157,37 @@ function refreshRoads() {
     const parts = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
     parts.forEach((coords) => { if (coords && coords.length > 1) lines.push(coords); });
   });
-  if (lines.length) roadCache = lines.slice(0, 48);
+  if (!lines.length) return;
+  const origin = here();
+  const stitched = stitchRoads(lines.slice(0, 80));
+  stitched.sort((a, b) => closestAlong(a, origin).d - closestAlong(b, origin).d);
+  roadCache = stitched.filter((line) => closestAlong(line, origin).d < 90).slice(0, 12);
+  if (!roadCache.length) roadCache = stitched.slice(0, 8);
+}
+
+function stitchRoads(lines) {
+  const pool = lines.map((coords) => coords.slice());
+  const out = [];
+  while (pool.length) {
+    let chain = pool.pop();
+    let grew = true;
+    let guard = 0;
+    while (grew && guard < 36) {
+      grew = false;
+      guard += 1;
+      for (let i = pool.length - 1; i >= 0; i--) {
+        const line = pool[i];
+        const start = chain[0];
+        const end = chain[chain.length - 1];
+        if (sameCorner(end, line[0])) { chain = chain.concat(line.slice(1)); pool.splice(i, 1); grew = true; break; }
+        if (sameCorner(end, line[line.length - 1])) { chain = chain.concat(line.slice(0, -1).reverse()); pool.splice(i, 1); grew = true; break; }
+        if (sameCorner(start, line[line.length - 1])) { chain = line.concat(chain.slice(1)); pool.splice(i, 1); grew = true; break; }
+        if (sameCorner(start, line[0])) { chain = line.slice().reverse().concat(chain.slice(1)); pool.splice(i, 1); grew = true; break; }
+      }
+    }
+    if (chain.length > 1) out.push(chain);
+  }
+  return out;
 }
 
 function lineMeters(coords) {
@@ -186,7 +218,7 @@ function walkPoint(coords, along) {
 }
 
 function sameCorner(a, b) {
-  return dist({ lng: a[0], lat: a[1] }, { lng: b[0], lat: b[1] }) < 16;
+  return dist({ lng: a[0], lat: a[1] }, { lng: b[0], lat: b[1] }) < 28;
 }
 
 function distToSegment(origin, a, b) {
@@ -222,7 +254,7 @@ function assignSidewalk(p, i) {
   const body = p.body;
   if (p.kind === "couple") {
     p.el.classList.add("couple");
-    body.innerHTML = personSvg("couple", color) + '<i class="hands"></i>' + personSvg("couple", CROWD_COLORS[(i + 3) % CROWD_COLORS.length]);
+    body.innerHTML = personSvg("couple", color) + '<i class="hands"><b></b><b></b></i>' + personSvg("couple", CROWD_COLORS[(i + 3) % CROWD_COLORS.length]);
   } else {
     p.el.classList.remove("couple");
     body.innerHTML = personSvg(p.kind, color);
@@ -338,6 +370,10 @@ function syncTown() {
     .sort((a, b) => dist(hereNow, a) - dist(hereNow, b))
     .slice(0, 2);
   const key = near.map((q) => q.id).join(",");
+  clusterMarkers.forEach((mk) => {
+    const ll = mk.getLngLat();
+    mk.getElement().classList.toggle("hello", dist(hereNow, { lat: ll.lat, lng: ll.lng }) < 70);
+  });
   if (key === clusterKey) return;
   clearClusters();
   clusterKey = key;

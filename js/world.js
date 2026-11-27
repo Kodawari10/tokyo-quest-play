@@ -645,6 +645,33 @@ const MISSIONS = [
     reward: "Someone leaves a hanten on the chair. The quilt stays warm."
   },
   {
+    id: "alley-sento", secret: true, glyph: "bath", area: "Yanaka", areaJa: "谷中",
+    title: "Alley bath", titleJa: "路地の銭湯",
+    blurb: "Asahi-yu, a real neighborhood bath a few lanes south of Yanaka Ginza.",
+    verb: "Bathe", verbJa: "入る", kind: "ritual",
+    prompt: "Wash, rinse, then soak. No soap in the tub.",
+    promptJa: "洗って、流して、つかる",
+    steps: [
+      { label: "洗う", sub: "Wash" },
+      { label: "流す", sub: "Rinse" },
+      { label: "つかる", sub: "Soak" }
+    ],
+    reward: "The tiles are warm. A tenugui is yours.",
+    tipTitle: "Local tip",
+    tip: "Asahi-yu sits in the lanes below Yanaka Ginza. Scrub at the stools, rinse, then share the water. The noren means the bath is open."
+  },
+  {
+    id: "suwa-cats", secret: true, glyph: "cat", area: "Yanaka", areaJa: "谷中",
+    title: "Yanaka cats", titleJa: "谷中の猫",
+    blurb: "Suwa Shrine, where the neighborhood cats treat the stone steps as theirs.",
+    verb: "Bow", verbJa: "参る", kind: "confirm",
+    prompt: "A calico is already on the offering box. Leave the step to them.",
+    promptJa: "石段の猫", button: "Bow beside the cat", buttonJa: "横で礼",
+    reward: "The cat blinks. A little bell is tied to your bag.",
+    tipTitle: "Local tip",
+    tip: "Suwa Shrine is a real shrine in Yanaka, north of the shopping street. The cats are the neighborhood's, not a statue. Walk quietly and they stay."
+  },
+  {
     id: "arcade", secret: false, east: true, repeat: true, glyph: "arcade", area: "Akihabara", areaJa: "秋葉原",
     title: "Game center", titleJa: "ゲームセンター",
     blurb: "GiGO Akihabara 5. Move the claw, or sit for a purikura.",
@@ -722,7 +749,9 @@ const EXTRA_PLACES = [
   { id: "oden", mission: "oden", name: "Shinjuku oden", nameJa: "新宿のおでん", areaJa: "新宿", lat: 35.6902, lng: 139.6994, osm: "node/6283384525", radius: 40 },
   { id: "mochi-yanaka", mission: "mochi", name: "Yanaka mochi house", nameJa: "谷中の餅つき", areaJa: "谷中", lat: 35.72815, lng: 139.76655, osm: "node/8691137817", radius: 42 },
   { id: "kotatsu-yanaka", mission: "kotatsu", name: "Yanaka kotatsu", nameJa: "谷中のこたつ", areaJa: "谷中", lat: 35.72815, lng: 139.76655, osm: "node/8691137817", radius: 42 },
-  { id: "gigo5", mission: "arcade", name: "GiGO Akihabara 5", nameJa: "GiGO秋葉原5号館", areaJa: "秋葉原", lat: 35.6987515, lng: 139.770659, osm: "node/7656396948", radius: 40, repeat: true }
+  { id: "gigo5", mission: "arcade", name: "GiGO Akihabara 5", nameJa: "GiGO秋葉原5号館", areaJa: "秋葉原", lat: 35.6987515, lng: 139.770659, osm: "node/7656396948", radius: 40, repeat: true },
+  { id: "asahi-yu", mission: "alley-sento", name: "Asahi-yu", nameJa: "朝日湯", areaJa: "谷中", lat: 35.7244, lng: 139.76449, osm: "node/5387240861", radius: 40 },
+  { id: "suwa", mission: "suwa-cats", name: "Suwa Shrine", nameJa: "諏訪神社", areaJa: "谷中", lat: 35.73058, lng: 139.76697, osm: "way/698623646", radius: 42 }
 ];
 
 const PLACES = STATIONS.map((s) => ({

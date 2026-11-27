@@ -612,6 +612,28 @@ const SCENE_BUILDERS = {
       <circle cx="280" cy="276" r="16" fill="#f4b7c8"/>
       ${hero(430, 500, 0.85)}
       ${sign("ゲーセン")}`);
+  },
+  "alley-sento"() {
+    return stage("alley-sento", "#d7e8f2", "#fff6ea", `
+      ${dressRoof(60, 40, 240, "#6a8aa0")}
+      <rect x="90" y="110" width="200" height="120" fill="#f7efe4"/>
+      ${dressNoren(120, 100, 90, "#3d7ea8")}
+      <ellipse cx="520" cy="360" rx="90" ry="28" fill="#9fd4f2"/>
+      <ellipse class="steam" cx="500" cy="300" rx="16" ry="8" fill="#fff" opacity=".8"/>
+      <ellipse class="steam" cx="560" cy="280" rx="12" ry="6" fill="#fff" opacity=".7"/>
+      ${hero(700, 500, 0.85)}
+      ${sign("朝日湯")}`);
+  },
+  "suwa-cats"() {
+    return stage("suwa-cats", "#e7f0d8", "#fff6ea", `
+      ${dressTorii(80, 70, 1.3)}
+      ${dressRoof(520, 60, 200, "#8a5a4a")}
+      <ellipse cx="360" cy="390" rx="22" ry="14" fill="#f0a050"/>
+      <path d="M344 372 l6 8 4-6z M380 372 l-6 8 -4-6z" fill="#f0a050"/>
+      <ellipse cx="430" cy="400" rx="16" ry="10" fill="#fff"/>
+      <ellipse cx="300" cy="410" rx="14" ry="9" fill="#5c4652"/>
+      ${hero(640, 500, 0.85)}
+      ${sign("諏訪神社")}`);
   }
 };
 

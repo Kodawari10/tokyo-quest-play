@@ -25,7 +25,7 @@
   --lilac: #eadfff;
   --secret: #c4841d;
   --secret-bg: #fff4d4;
-  --card: rgba(255, 250, 246, 0.94);
+  --card: rgba(255, 248, 244, 0.94);
   --shadow: 0 10px 30px rgba(120, 70, 90, 0.14);
   --font: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", "Nunito", sans-serif;
 }
@@ -175,8 +175,8 @@ button { cursor: pointer; }
 #hanabi { position: absolute; inset: 0; z-index: 450; }
 #hanabi[hidden] { display: none; }
 #hanabi-sky { width: 100%; height: 100%; display: block; pointer-events: none; }
-#hanabi-bank { position: absolute; left: 4%; right: 4%; bottom: 72px; display: flex; justify-content: space-between; pointer-events: none; }
-#hanabi-bank .yukata { width: 26px; height: 34px; animation: pin-bob 2.6s ease-in-out infinite; }
+#hanabi-bank { position: absolute; left: 2%; right: 2%; bottom: 48px; display: flex; flex-wrap: wrap; justify-content: space-around; gap: 4px 10px; pointer-events: none; }
+#hanabi-bank .yukata { width: 22px; height: 30px; animation: pin-bob 2.6s ease-in-out infinite; }
 #hanabi-caption {
   position: absolute; top: 86px; left: 50%; transform: translateX(-50%);
   margin: 0; padding: 6px 14px; border-radius: 999px; pointer-events: none;
@@ -199,7 +199,12 @@ button { cursor: pointer; }
 .pedestrian.couple { width: 44px; }
 .pedestrian.couple .ped-body { width: 44px; display: flex; align-items: flex-end; justify-content: center; position: relative; }
 .pedestrian.couple svg { width: 18px; height: 24px; }
-.pedestrian .hands { position: absolute; left: 50%; top: 14px; width: 10px; height: 3px; margin-left: -5px; background: #ffe3cf; border-radius: 2px; }
+.pedestrian .hands { position: absolute; left: 50%; top: 13px; width: 12px; height: 4px; margin-left: -6px; background: #ffe3cf; border-radius: 3px; animation: clasp 0.7s ease-in-out infinite; }
+.pedestrian .hands b { position: absolute; top: -2px; width: 6px; height: 6px; border-radius: 50%; background: #ffe3cf; }
+.pedestrian .hands b:first-child { left: -3px; }
+.pedestrian .hands b:last-child { right: -3px; animation: clasp-r 0.7s ease-in-out infinite; }
+@keyframes clasp { 50% { transform: translateY(-2px) scaleX(1.2); } }
+@keyframes clasp-r { 50% { transform: translate(-2px, -1px); } }
 .pedestrian svg { width: 22px; height: 28px; display: block; animation: step-l 0.45s ease-in-out infinite; }
 .coin-pop {
   position: absolute; left: 50%; top: 28%; z-index: 4;
@@ -273,9 +278,18 @@ button { cursor: pointer; }
   50% { transform: translateY(-3px); }
 }
 @keyframes walk-bob {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  50% { transform: translateY(-8px) rotate(3deg); }
+  0%, 100% { transform: translateY(0) scale(1.06, 0.94) rotate(-3deg); }
+  50% { transform: translateY(-10px) scale(0.92, 1.1) rotate(3deg); }
 }
+.sprite.walking::after {
+  content: "✦";
+  position: absolute; right: 4px; top: 18px;
+  color: #f0a050; font-size: 14px;
+  animation: spark 0.6s ease-in-out infinite;
+}
+@keyframes spark { 50% { transform: translateY(-6px) scale(1.2); opacity: .35; } }
+.cluster.hello { animation: wave-hi 1.1s ease-in-out 2; transform-origin: 50% 90%; }
+@keyframes wave-hi { 40% { transform: rotate(-6deg) scale(1.05); } 70% { transform: rotate(5deg); } }
 @media (prefers-reduced-motion: reduce) {
   .sprite .bob, .sprite.walking .bob, .sprite.yawn .avatar, .sprite .rest-bubble, .sprite.wake .bob, .char-card svg, .preview svg, .chars-mini svg, .blink-eye,
   .pin, .landmark, .petal, .raindrop, .pin .noren, .pin .steam-bit, .stage .scene-petal { animation: none; }
@@ -575,7 +589,7 @@ button { cursor: pointer; }
   .compass { top: 112px; max-width: calc(100% - 20px); }
   .compass .meta { min-width: 0; }
   .compass .meta strong, .compass .meta small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }
-  .toast { bottom: 230px; max-width: calc(100% - 28px); }
+  .toast { top: 168px; bottom: auto; left: 12px; right: 12px; transform: none; max-width: none; }
   .char-card svg { width: 88px; height: 88px; }
   .brand h1 { font-size: 34px; }
   #select { padding-top: 16px; }
@@ -689,8 +703,9 @@ button { cursor: pointer; }
 .burst { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
 .burst i {
   position: absolute; left: 50%; top: 42%; width: 10px; height: 10px; border-radius: 50%;
-  animation: pop 700ms ease-out forwards;
+  animation: pop 900ms ease-out forwards;
 }
+.burst i.heart { width: auto; height: auto; background: none !important; color: #f28aaa; font-style: normal; font-size: 16px; }
 @keyframes pop {
   to { transform: translate(var(--x), var(--y)) scale(0.4); opacity: 0; }
 }

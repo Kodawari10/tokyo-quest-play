@@ -137,7 +137,9 @@ const state = {
   emote: "",
   rumors: [],
   tales: {},
-  seasonPick: ""
+  seasonPick: "",
+  rally: [],
+  moodDate: ""
 };
 
 let map, player, poiMarkers = [], lanternMarkers = [], landmarkMarkers = [], audioCtx, locMap, musicTimer, timingFrame, rhythmTimer, performerFrame, rainGain;
@@ -233,7 +235,9 @@ function save() {
     rumors: state.rumors || [],
     tales: state.tales || {},
     festival: state.festival || null,
-    seasonPick: state.seasonPick || ""
+    seasonPick: state.seasonPick || "",
+    rally: state.rally || [],
+    moodDate: state.moodDate || ""
   };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* ignore quota */ }
   movedSinceSave = false;
@@ -267,7 +271,7 @@ function chime() {
   const ctx = audio();
   if (!ctx) return;
   const t = ctx.currentTime;
-  [523, 659, 784, 1046].forEach((f, i) => tone(ctx, f, t + i * 0.08, 0.22, 0.05));
+  [523, 659, 784, 1046, 1318].forEach((f, i) => tone(ctx, f, t + i * 0.07, 0.2, 0.045));
 }
 
 function nearestPlace(missionId, from) {
@@ -592,6 +596,8 @@ function updateArea() {
   const el = document.getElementById("area-label");
   if (el.textContent !== text) el.textContent = text;
   if (typeof syncTown === "function") syncTown();
+  if (typeof noteRally === "function") noteRally();
+  if (state.walked > 45) maybeMood();
 }
 
 function renderHud() {
@@ -858,7 +864,7 @@ function closedReason(mission) {
 function maybeEncounter() {
   state.walked = 0;
   if (state.busy || Math.random() > 0.42) return;
-  const pool = ["cat", "tourist"];
+  const pool = ["cat", "tourist", "kitten", "shower"];
   if (state.hour >= 11 && state.hour < 21) pool.push("performer");
   if (state.hour >= 10 && state.hour < 18) pool.push("taiyaki");
   if (state.hour >= 17) pool.push("matsuri");
@@ -867,6 +873,9 @@ function maybeEncounter() {
 function openEncounter(kind) {
   const copy = {
     cat: ["道の猫", "A cat is sitting in the lane, washing one ear.", "なでる Pet"],
+    kitten: ["迷子の子猫", "A kitten is under a vending machine, mewing at nobody.", "連れて帰る Walk it home"],
+    shower: ["にわか雨", "The sky opened. Someone is sharing the dry side of an umbrella.", "相合傘 Share it"],
+    mood: ["今日の気分", "A neighbor leans out and asks how the day feels.", ""],
     tourist: ["迷子", "Someone is turning a paper map upside down. They want the station.", "案内する Point the way"],
     performer: ["路上ライブ", "A case is open. Clap three times when the dot sits in the green.", "拍手する Clap"],
     matsuri: ["小さな祭り", "A goldfish stall has taken the corner. Scoop the one that glows.", "すくう Scoop"],
@@ -881,6 +890,14 @@ function openEncounter(kind) {
   const box = document.getElementById("encounter");
   box.hidden = false;
   box.dataset.kind = kind;
+  if (kind === "mood") {
+    document.getElementById("enc-yes").hidden = true;
+    document.getElementById("enc-play").innerHTML = `<div class="choices">
+      <button type="button" data-mood="sunny"><b>ひだまり</b><span> Sunny</span></button>
+      <button type="button" data-mood="hungry"><b>おなか</b><span> Hungry</span></button>
+      <button type="button" data-mood="quiet"><b>しずか</b><span> Quiet</span></button>
+    </div>`;
+  }
 }
 function resolveEncounter(kind) {
   cancelAnimationFrame(performerFrame);
@@ -888,6 +905,14 @@ function resolveEncounter(kind) {
   if (kind === "cat") {
     state.yen += 40;
     giveToy({ id: "street-cat", name: "Street hello", nameJa: "道の猫" });
+  } else if (kind === "kitten") {
+    state.yen += 60;
+    giveToy({ id: "kitten", name: "Returned kitten", nameJa: "迷子の子猫" });
+  } else if (kind === "shower") {
+    state.rain = true;
+    if (typeof syncRain === "function") syncRain();
+    state.yen += 30;
+    giveToy({ id: "shared-umbrella", name: "Shared umbrella", nameJa: "相合傘" });
   } else if (kind === "tourist") {
     state.yen += 80;
   } else if (kind === "performer") {
@@ -987,12 +1012,14 @@ function startHanabi() {
   if (!root || !canvas) return;
   root.hidden = false;
   const bank = document.getElementById("hanabi-bank");
-  if (bank && !bank.childElementCount && typeof personSvg === "function") {
-    for (let i = 0; i < 8; i++) {
+  if (bank && bank.childElementCount < 16 && typeof personSvg === "function") {
+    bank.innerHTML = "";
+    const yukataColors = ["#f4b7c8", "#c9b6f0", "#ffe08a", "#9ad7ff", "#f0a050", "#fff"];
+    for (let i = 0; i < 16; i++) {
       const fig = document.createElement("span");
       fig.className = "yukata";
-      fig.style.animationDelay = (i * 0.15) + "s";
-      fig.innerHTML = personSvg("yukata", i % 2 ? "#f4b7c8" : "#c9b6f0");
+      fig.style.animationDelay = (i * 0.12) + "s";
+      fig.innerHTML = personSvg("yukata", yukataColors[i % yukataColors.length]);
       bank.appendChild(fig);
     }
   }
@@ -1007,6 +1034,31 @@ function startHanabi() {
   let nextBoom = started + 280;
   hanabiPaused = 0;
   const ctx = canvas.getContext("2d");
+  let waterPts = [];
+  let waterAt = 0;
+  function sampleRiver() {
+    if (!map || !map.getLayer("water")) return;
+    const box = map.getContainer();
+    let feats = [];
+    try {
+      feats = map.queryRenderedFeatures([[0, 0], [box.clientWidth, box.clientHeight]], { layers: ["water"] });
+    } catch (err) { return; }
+    const pts = [];
+    feats.slice(0, 16).forEach((f) => {
+      const rings = [];
+      if (!f.geometry) return;
+      if (f.geometry.type === "Polygon") rings.push(f.geometry.coordinates[0]);
+      else if (f.geometry.type === "MultiPolygon") f.geometry.coordinates.forEach((poly) => rings.push(poly[0]));
+      rings.forEach((ring) => {
+        if (!ring) return;
+        for (let i = 0; i < ring.length; i += 4) {
+          const p = map.project(ring[i]);
+          if (p.x > -30 && p.y > 40 && p.x < box.clientWidth + 30 && p.y < box.clientHeight - 20) pts.push(p);
+        }
+      });
+    });
+    if (pts.length > 4) waterPts = pts;
+  }
   function frame(now) {
     if (root.hidden) return;
     if (document.hidden) {
@@ -1034,17 +1086,25 @@ function startHanabi() {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = "rgba(28, 32, 58, 0.22)";
     ctx.fillRect(0, 0, w, h);
+    if (now - waterAt > 500) { sampleRiver(); waterAt = now; }
     const waterY = h * 0.58;
-    if (now >= nextBoom && hanabiSparks.length < 64) {
-      const x = w * (0.16 + Math.random() * 0.68);
-      const y = h * (0.08 + Math.random() * 0.26);
+    if (now >= nextBoom && hanabiSparks.length < 70) {
+      let x = w * (0.16 + Math.random() * 0.68);
+      let y = h * (0.08 + Math.random() * 0.26);
+      let reflectY = waterY;
+      if (waterPts.length) {
+        const wp = waterPts[(Math.random() * waterPts.length) | 0];
+        x = wp.x;
+        reflectY = wp.y;
+        y = Math.max(28, wp.y - 70 - Math.random() * 90);
+      }
       const color = colors[(Math.random() * colors.length) | 0];
       for (let i = 0; i < 12; i++) {
         const a = (Math.PI * 2 * i) / 12;
         const sp = 28 + (i % 3) * 16;
-        hanabiSparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color: color });
+        hanabiSparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color: color, reflectY: reflectY, spawnY: y });
       }
-      hanabiSparks.push({ x: x, y: y, vx: 40, vy: 0, life: 1, color: color, ring: true });
+      hanabiSparks.push({ x: x, y: y, vx: 40, vy: 0, life: 1, color: color, ring: true, reflectY: reflectY, spawnY: y });
       nextBoom = now + 700 + Math.random() * 450;
     }
     for (let i = hanabiSparks.length - 1; i >= 0; i--) {
@@ -1074,8 +1134,8 @@ function startHanabi() {
         ctx.lineTo(s.x - s.vx * 0.05, s.y - s.vy * 0.05);
         ctx.stroke();
       }
-      const ry = waterY + (waterY - s.y) * 0.42;
-      if (ry > waterY && ry < h * 0.86) {
+      const ry = (s.reflectY || waterY) + (s.y - (s.spawnY || s.y)) * 0.15;
+      if (ry > h * 0.35 && ry < h * 0.92) {
         ctx.globalAlpha = Math.max(0, s.life) * 0.28;
         ctx.beginPath();
         ctx.ellipse(s.x, ry, 2.4, 1.1, 0, 0, Math.PI * 2);
@@ -1104,6 +1164,14 @@ function stopHanabi() {
 
 function playFireworks() { startHanabi(); }
 
+function maybeMood() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (state.moodDate === today || state.busy) return;
+  const coach = document.getElementById("coach");
+  if (coach && !coach.hidden) return;
+  openEncounter("mood");
+}
+
 const PLUSHES = [
   { id: "mikan-plush", nameJa: "みかんぬい", color: "#f0a050" },
   { id: "mochi-plush", nameJa: "もちぬい", color: "#fffaf4" },
@@ -1118,13 +1186,21 @@ function puriMarkup() {
   const face = characterSvg(state.characterId) || "";
   const marks = { heart: "♥", sakura: "桜", cat: "猫" };
   const bits = puriMarks.map((id, i) => `<text x="${40 + i * 70}" y="36" font-size="22" fill="#e07a96">${marks[id] || ""}</text>`).join("");
+  const inner = face.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
   return `<svg viewBox="0 0 320 210" xmlns="http://www.w3.org/2000/svg">
     <rect width="320" height="210" rx="16" fill="#fff6ea"/>
     <rect x="8" y="8" width="304" height="194" rx="14" fill="none" stroke="#f4b7c8" stroke-width="6"/>
     <rect x="18" y="18" width="284" height="174" rx="12" fill="none" stroke="#ffe08a" stroke-width="3" stroke-dasharray="6 4"/>
     ${bits}
-    <g transform="translate(40,48) scale(0.7)">${face.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "")}</g>
-    <g transform="translate(170,58) scale(0.55)">${face.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "")}</g>
+    <g transform="translate(28,40) scale(0.72)">${inner}</g>
+    <g transform="translate(188,78)">
+      <path d="M18 8 q14 -18 28 0" fill="#3a3040"/>
+      <circle cx="32" cy="28" r="16" fill="#ffe3cf"/>
+      <circle cx="26" cy="28" r="1.6" fill="#5c4652"/>
+      <circle cx="38" cy="28" r="1.6" fill="#5c4652"/>
+      <path d="M27 35 q5 4 10 0" fill="none" stroke="#e07a96" stroke-width="1.4"/>
+      <rect x="18" y="46" width="28" height="32" rx="12" fill="#7eb6d4"/>
+    </g>
     <text x="160" y="196" text-anchor="middle" font-size="12" fill="#8a74a4">プリクラ · 秋葉原</text>
   </svg>`;
 }
@@ -1306,23 +1382,35 @@ function snapMap(download) {
     a.click();
     a.remove();
   };
-  const sprite = document.querySelector("#sprite svg");
   const mapEl = document.getElementById("map");
-  if (!sprite || !mapEl) { finish(); return; }
-  const mr = sprite.getBoundingClientRect();
+  const nodes = mapEl ? [...mapEl.querySelectorAll(".pin svg, .pedestrian svg, .critter svg, #sprite svg")].filter((el) => {
+    const r = el.getBoundingClientRect();
+    const host = el.closest(".pedestrian, .pin-marker, .critter, .char-marker");
+    if (host && host.style.display === "none") return false;
+    return r.width > 4 && r.height > 4;
+  }).slice(0, 28) : [];
+  if (!mapEl || !nodes.length) { finish(); return; }
   const br = mapEl.getBoundingClientRect();
-  const xml = new XMLSerializer().serializeToString(sprite);
-  const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
-  const img = new Image();
-  img.onload = () => {
-    const sx = w / br.width;
-    const sy = h / br.height;
-    ctx.drawImage(img, (mr.left - br.left) * sx, (mr.top - br.top) * sy, mr.width * sx, mr.height * sy);
-    URL.revokeObjectURL(url);
-    finish();
+  let index = 0;
+  const drawNext = () => {
+    if (index >= nodes.length) { finish(); return; }
+    const node = nodes[index++];
+    const mr = node.getBoundingClientRect();
+    let xml = "";
+    try { xml = new XMLSerializer().serializeToString(node); } catch (err) { drawNext(); return; }
+    const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
+    const img = new Image();
+    img.onload = () => {
+      const sx = w / br.width;
+      const sy = h / br.height;
+      ctx.drawImage(img, (mr.left - br.left) * sx, (mr.top - br.top) * sy, mr.width * sx, mr.height * sy);
+      URL.revokeObjectURL(url);
+      drawNext();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); drawNext(); };
+    img.src = url;
   };
-  img.onerror = () => { URL.revokeObjectURL(url); finish(); };
-  img.src = url;
+  drawNext();
 }
 
 function captureScene() {
@@ -1690,6 +1778,8 @@ function finish(detailLine) {
   if (m.id === "fireworks") playFireworks();
   if (m.id === "mochi") grantWear("scarf");
   if (m.id === "kotatsu") grantWear("hanten");
+  if (m.id === "alley-sento") giveToy({ id: "tenugui", name: "Bath towel", nameJa: "手ぬぐい" });
+  if (m.id === "suwa-cats") giveToy({ id: "cat-bell", name: "Cat bell", nameJa: "猫の鈴" });
   if (festHit === "done") showFestival();
   else if (festHit === "lantern") showToast("提灯 " + festivalNow().progress + "/3");
   renderCard();
@@ -1703,10 +1793,11 @@ function burst() {
   const root = document.getElementById("burst");
   root.innerHTML = "";
   const colors = ["#ffb7c8", "#ffe7ae", "#c9f0df", "#d5ecff", "#f28aaa", "#f0c36a"];
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 28; i++) {
     const el = document.createElement("i");
-    const ang = (Math.PI * 2 * i) / 16;
-    const r = 80 + (i % 4) * 24;
+    if (i % 3 === 0) { el.className = "heart"; el.textContent = "♥"; }
+    const ang = (Math.PI * 2 * i) / 28;
+    const r = 70 + (i % 5) * 22;
     el.style.background = colors[i % colors.length];
     el.style.setProperty("--x", Math.cos(ang) * r + "px");
     el.style.setProperty("--y", Math.sin(ang) * r + "px");
@@ -2056,6 +2147,21 @@ function bind() {
     state.userPanned = false;
     map.flyTo({ center: [s.lng, s.lat], zoom: 16.7, duration: 1200 });
   });
+  document.getElementById("encounter").addEventListener("click", (e) => {
+    const mood = e.target.closest("[data-mood]");
+    if (!mood) return;
+    const lines = { sunny: ["ひだまりの石", 30], hungry: ["おにぎりの包み", 40], quiet: ["小さな鈴", 20] };
+    const gift = lines[mood.dataset.mood];
+    state.moodDate = new Date().toISOString().slice(0, 10);
+    state.yen += gift[1];
+    giveToy({ id: "mood-" + mood.dataset.mood, name: gift[0], nameJa: gift[0] });
+    document.getElementById("encounter").hidden = true;
+    state.busy = false;
+    showToast(gift[0] + " +¥" + gift[1]);
+    chime();
+    save();
+    renderHud();
+  });
   document.getElementById("enc-yes").addEventListener("click", () => {
     const kind = document.getElementById("encounter").dataset.kind;
     if (kind === "performer") { startPerformer(); return; }
@@ -2343,6 +2449,8 @@ function bootSelect() {
     state.rumors = [];
     state.tales = {};
     state.seasonPick = "";
+    state.rally = [];
+    state.moodDate = "";
     save();
     startGame(false);
   });
@@ -2385,7 +2493,9 @@ function bootSelect() {
       rumors: data.rumors || [],
       tales: data.tales || {},
       festival: data.festival || null,
-      seasonPick: data.seasonPick || ""
+      seasonPick: data.seasonPick || "",
+      rally: data.rally || [],
+      moodDate: data.moodDate || ""
     });
     backfillStamps();
     startGame(true);
