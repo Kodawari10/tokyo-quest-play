@@ -430,6 +430,14 @@ function visiblePlaces() {
   }
   return out;
 }
+function pinIcon(kind) {
+  if (kind === "food") return `<svg viewBox="0 0 16 16"><path d="M8 3 l3 8 H5 z" fill="#fff6e8" stroke="#e7c9a8"/></svg>`;
+  if (kind === "bath") return `<svg viewBox="0 0 16 16"><path d="M3 8 h10 v3 a3 3 0 0 1 -10 0z" fill="#9fd4f2"/><path d="M5 6 q1 -2 2 0 M9 5 q1 -2 2 0" fill="none" stroke="#fff"/></svg>`;
+  if (kind === "shrine") return `<svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="2" fill="#e15b5b"/><rect x="4" y="6" width="8" height="1.4" fill="#e15b5b"/><rect x="5" y="6" width="1.4" height="7" fill="#e15b5b"/><rect x="9.6" y="6" width="1.4" height="7" fill="#e15b5b"/></svg>`;
+  if (kind === "station") return `<svg viewBox="0 0 16 16"><rect x="2" y="6" width="12" height="5" rx="1.5" fill="#fff" stroke="#7eb6d4"/><circle cx="5" cy="12.5" r="1.2" fill="#5c4652"/><circle cx="11" cy="12.5" r="1.2" fill="#5c4652"/></svg>`;
+  if (kind === "park") return `<svg viewBox="0 0 16 16"><ellipse cx="8" cy="7" rx="4" ry="3" fill="#8ed4a8"/><rect x="7.3" y="9" width="1.4" height="4" fill="#8a5a4a"/></svg>`;
+  return `<svg viewBox="0 0 16 16"><path d="M4 6 h8 l-1 6 H5 z" fill="#f4b7c8"/><path d="M6 6 V4 h4 v2" fill="none" stroke="#e07a96"/></svg>`;
+}
 function pinCat(m) {
   const id = m.id;
   const food = /onigiri|ramen|soba|dagashi|depachika|kakigori|oden|mochi|yakiimo|sakura|lion|hoppy/.test(id);
@@ -437,8 +445,8 @@ function pinCat(m) {
   const shrine = /shrine|kanda|inari|neko|suwa|hatsumode|senso|tori/.test(id);
   const station = id === "station";
   const park = /park|momiji|hanami|meguro|valley|sky/.test(id);
-  const mark = food ? "食" : bath ? "湯" : shrine ? "社" : station ? "駅" : park ? "緑" : "店";
-  return `<i class="pin-cat" aria-hidden="true">${mark}</i>`;
+  const kind = food ? "food" : bath ? "bath" : shrine ? "shrine" : station ? "station" : park ? "park" : "shop";
+  return `<i class="pin-cat" data-kind="${kind}" aria-hidden="true">${pinIcon(kind)}</i>`;
 }
 function buildMarkers() {
   if (!map) return;
@@ -525,6 +533,7 @@ function step(dt) {
     const glance = nearbyPlace();
     sp.classList.toggle("look-east", !moving && !!glance && glance.lng > state.lng);
     sp.classList.toggle("look-west", !moving && !!glance && glance.lng <= state.lng);
+    sp.classList.toggle("cold", state.hour < 9 || state.hour >= 19 || seasonId() === "fuyu");
     sp.style.transform = `scaleX(${state.facing})`;
     const fold = restPose === "nap"
       ? ["rotate(96 34 78)", "rotate(78 48 78)"]
@@ -785,9 +794,12 @@ function applySky() {
   if (!el) return;
   const evening = state.hour >= 17 && state.hour < 19;
   const night = state.hour >= 19 || state.hour < 6;
+  const sky = night ? "night" : evening ? "dusk" : state.hour < 8 ? "dawn" : state.hour < 15 ? "noon" : "gold";
   el.classList.toggle("evening", evening);
   el.classList.toggle("night", night);
   el.classList.toggle("rainy", !!state.rain);
+  el.classList.toggle("snowing", night && (seasonId() === "fuyu" || seasonId() === "momiji"));
+  ["dawn", "noon", "gold", "dusk", "night"].forEach((name) => el.classList.toggle("sky-" + name, name === sky));
   const season = seasonId();
   ["sakura", "natsu", "momiji", "fuyu"].forEach((s) => {
     el.classList.toggle("season-" + s, s === season);
@@ -858,6 +870,7 @@ function buildAtmosphere() {
     bits += `<i class="petal" style="left:${6 + i * 9}%;animation-delay:${i * 1.4}s;animation-duration:${14 + (i % 4)}s"></i>`;
     bits += `<i class="raindrop" style="left:${4 + i * 9.5}%;animation-delay:${(i % 6) * 0.25}s"></i>`;
     if (i < 4) bits += `<i class="firework" style="left:${18 + i * 18}%;top:${12 + (i % 2) * 10}%"></i>`;
+    if (i < 8) bits += `<i class="snowflake" style="left:${8 + i * 11}%;animation-delay:${i * 0.4}s"></i>`;
   }
   root.innerHTML = bits;
   const canvasWrap = map.getCanvasContainer();
@@ -1800,7 +1813,10 @@ function finish(detailLine) {
   burst();
   if (m.id === "fireworks") playFireworks();
   if (m.id === "mochi") grantWear("scarf");
-  if (m.id === "kotatsu") grantWear("hanten");
+  if (m.id === "kotatsu") {
+    grantWear("hanten");
+    giveToy({ id: "mikan-charm", name: "Mikan charm", nameJa: "みかんのお守り" });
+  }
   if (m.id === "alley-sento") giveToy({ id: "tenugui", name: "Bath towel", nameJa: "手ぬぐい" });
   if (m.id === "suwa-cats") giveToy({ id: "cat-bell", name: "Cat bell", nameJa: "猫の鈴" });
   if (festHit === "done") showFestival();
@@ -1994,6 +2010,8 @@ function bind() {
   if (hanabiBtn) hanabiBtn.addEventListener("click", () => startHanabi());
   const cameraBtn = document.getElementById("btn-camera");
   if (cameraBtn) cameraBtn.addEventListener("click", () => setPhotoMode(true));
+  const illumeBtn = document.getElementById("btn-illume");
+  if (illumeBtn) illumeBtn.addEventListener("click", () => setPhotoMode(true));
   const photoBar = document.getElementById("photo-bar");
   if (photoBar) {
     photoBar.addEventListener("click", (e) => {

@@ -276,7 +276,17 @@ function assignSidewalk(p, i) {
   along = ((along % p.total) + p.total) % p.total;
   p.along = Math.min(p.total - 0.8, Math.max(0.8, along));
   p.dir = i % 2 === 0 ? 1 : -1;
-  p.side = (i % 2 === 0 ? 1 : -1) * (p.kind === "couple" ? 12 : 14);
+  p.side = (i % 2 === 0 ? 1 : -1) * (p.kind === "couple" ? 12 : 16);
+  const probe = walkPoint(p.coords, p.along);
+  const shifted = (sign) => ({
+    lng: probe.lng + (probe.sideE * sign) / mLng(probe.lat),
+    lat: probe.lat + (probe.sideN * sign) / M_LAT
+  });
+  const onRoad = shifted(p.side);
+  if (overBuilding(onRoad.lat, onRoad.lng)) {
+    const flip = shifted(-p.side);
+    if (!overBuilding(flip.lat, flip.lng)) p.side = -p.side;
+  }
   p.speed = 0.9 + (i % 4) * 0.15;
   return true;
 }
@@ -365,7 +375,24 @@ function furnSvg(kind) {
   if (kind === "noren") return `<svg viewBox="0 0 32 28"><rect x="4" y="4" width="24" height="4" fill="#8a5a4a"/><path d="M4 8 h8 v14 q-4 3 -8 0z" fill="#f28aaa"/><path d="M12 8 h8 v16 q-4 3 -8 0z" fill="#f4b7c8"/><path d="M20 8 h8 v12 q-4 3 -8 0z" fill="#f28aaa"/></svg>`;
   if (kind === "chochin") return `<svg viewBox="0 0 20 32"><line x1="10" y1="2" x2="10" y2="8" stroke="#8a5a4a"/><rect x="4" y="8" width="12" height="16" rx="6" fill="#e15b5b"/><rect x="7" y="13" width="6" height="6" rx="2" fill="#ffe7ae"/></svg>`;
   if (kind === "crossing") return `<svg viewBox="0 0 36 28"><rect x="4" y="4" width="4" height="20" fill="#e15b5b"/><rect x="4" y="4" width="20" height="4" fill="#e15b5b"/><rect x="16" y="10" width="14" height="3" fill="#fff"/><rect x="16" y="16" width="14" height="3" fill="#fff"/></svg>`;
+  if (kind === "sumida") return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#2a3148" stroke="#ffe08a"/><circle cx="12" cy="8" r="2" fill="#ff8fb3"/><circle cx="8" cy="13" r="1.4" fill="#9ad7ff"/><circle cx="15" cy="14" r="1.6" fill="#ffe08a"/></svg>`;
+  if (kind === "shibuya") return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#f7c3d4" stroke="#e07a96"/><path d="M12 7 l1.2 3 h3 l-2.4 1.8.9 3 L12 13.2 9.3 14.8 l.9-3 L7.8 10 h3z" fill="#fff"/></svg>`;
+  if (kind === "taito") return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#f7e7ef" stroke="#e07a96"/><circle cx="8" cy="9" r="2" fill="#f4b7c8"/><circle cx="14" cy="8" r="1.6" fill="#f28aaa"/><circle cx="12" cy="14" r="2.2" fill="#fff"/></svg>`;
   return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#d7dde6" stroke="#8a7080"/><path d="M12 6 v12 M6 12 h12" stroke="#8a7080" stroke-width="1"/></svg>`;
+}
+
+function manholeKind(lat, lng) {
+  if (lng > 139.788 && lng < 139.82 && lat > 35.70 && lat < 35.74) return "sumida";
+  if (Math.abs(lat - 35.659) < 0.02 && Math.abs(lng - 139.701) < 0.02) return "shibuya";
+  if (lat > 35.708 && lng > 139.768 && lng < 139.80) return "taito";
+  return "plain";
+}
+
+function overBuilding(lat, lng) {
+  if (!map || !map.getLayer("buildings")) return false;
+  const p = map.project([lng, lat]);
+  try { return map.queryRenderedFeatures([p.x, p.y], { layers: ["buildings"] }).length > 0; }
+  catch (err) { return false; }
 }
 
 let furnMarkers = [];
@@ -378,10 +405,10 @@ function syncFurniture() {
   }
   const h = here();
   if (!furnMarkers.length) {
-    [["vend", 22, 14], ["pole", -30, 20], ["post", 34, -8], ["bike", -18, -22], ["plant", 12, 28], ["noren", -8, 18], ["chochin", 26, -20], ["manhole", 4, 6], ["crossing", -40, 8]].forEach(([kind, e, n], i) => {
+    [["vend", 22, 14], ["pole", -30, 20], ["post", 34, -8], ["bike", -18, -22], ["plant", 12, 28], ["noren", -8, 18], ["chochin", 26, -20], ["manhole", 4, 6], ["crossing", -40, 8]].forEach(([kind, e, n]) => {
       const el = document.createElement("div");
       el.className = "furn " + kind;
-      el.innerHTML = furnSvg(kind);
+      el.innerHTML = furnSvg(kind === "manhole" ? "plain" : kind);
       const marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([h.lng, h.lat]).addTo(map);
       furnMarkers.push({ marker: marker, e: e, n: n, el: el });
     });
@@ -393,7 +420,112 @@ function syncFurniture() {
   furnMarkers.forEach((item) => {
     const at = townOffset(h.lat, h.lng, item.e, item.n);
     item.marker.setLngLat([at.lng, at.lat]);
+    if (item.el.classList.contains("manhole")) {
+      const ward = manholeKind(at.lat, at.lng);
+      item.el.dataset.ward = ward;
+      item.el.innerHTML = furnSvg(ward);
+    }
   });
+}
+
+let wetEchoes = [];
+let wetAt = null;
+
+function syncWet() {
+  const show = !!(state.rain && map && map.getZoom() >= 16 && !document.hidden);
+  if (!show) {
+    wetEchoes.forEach((mk) => mk.remove());
+    wetEchoes = [];
+    wetAt = null;
+    return;
+  }
+  const h = here();
+  if (wetEchoes.length && wetAt && dist(h, wetAt) < 50) return;
+  wetEchoes.forEach((mk) => mk.remove());
+  wetEchoes = [];
+  wetAt = { lat: h.lat, lng: h.lng };
+  const nodes = [...document.querySelectorAll(".pin svg, .furn svg, .lantern-glow")].slice(0, 6);
+  const box = map.getContainer().getBoundingClientRect();
+  nodes.forEach((node) => {
+    const r = node.getBoundingClientRect();
+    if (r.width < 4) return;
+    const pt = map.unproject([r.left - box.left + r.width / 2, r.bottom - box.top]);
+    const at = townOffset(pt.lat, pt.lng, 0, -5);
+    const el = document.createElement("div");
+    el.className = "wet-echo";
+    el.innerHTML = node.outerHTML;
+    wetEchoes.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([at.lng, at.lat]).addTo(map));
+  });
+}
+
+const LIGHT_LINES = [
+  { a: [35.6656, 139.7122], b: [35.669, 139.7054] },
+  { a: [35.6792, 139.7634], b: [35.6838, 139.7644] }
+];
+let lightMarkers = [];
+
+function syncLights() {
+  const on = state.hour >= 17 || state.hour < 6;
+  if (!on || !map) {
+    lightMarkers.forEach((mk) => { mk.getElement().style.display = "none"; });
+    return;
+  }
+  if (!lightMarkers.length) {
+    LIGHT_LINES.forEach((line) => {
+      for (let i = 0; i < 6; i++) {
+        const t = i / 5;
+        const lat = line.a[0] + (line.b[0] - line.a[0]) * t;
+        const lng = line.a[1] + (line.b[1] - line.a[1]) * t;
+        const el = document.createElement("div");
+        el.className = "light-tree";
+        el.style.animationDelay = (i * 0.2) + "s";
+        lightMarkers.push(new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([lng, lat]).addTo(map));
+      }
+    });
+  }
+  const near = lightMarkers.some((mk) => {
+    const ll = mk.getLngLat();
+    return dist(here(), { lat: ll.lat, lng: ll.lng }) < 220;
+  });
+  lightMarkers.forEach((mk) => { mk.getElement().style.display = ""; });
+  const btn = document.getElementById("btn-illume");
+  if (btn) btn.hidden = !near;
+}
+
+let imoMarker = null;
+let imoT = 0;
+let imoSong = 0;
+const IMO_LOOP = [[35.6591, 139.6994], [35.6601, 139.7012], [35.6587, 139.7022], [35.6579, 139.7004]];
+
+function syncImo() {
+  const season = seasonId();
+  const show = season === "momiji" || season === "fuyu";
+  if (!map || !show) {
+    if (imoMarker) imoMarker.getElement().style.display = "none";
+    return;
+  }
+  if (!imoMarker) {
+    const el = document.createElement("div");
+    el.className = "imo-truck";
+    el.innerHTML = `<i class="steam-bit"></i><svg viewBox="0 0 40 24"><rect x="2" y="8" width="26" height="10" rx="2" fill="#c45c4a"/><rect x="28" y="10" width="8" height="8" fill="#f7efe4"/><circle cx="10" cy="19" r="2.4" fill="#5c4652"/><circle cx="30" cy="19" r="2.4" fill="#5c4652"/><text x="6" y="16" font-size="6" fill="#fff">芋</text></svg>`;
+    imoMarker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(IMO_LOOP[0].slice().reverse()).addTo(map);
+  }
+  imoMarker.getElement().style.display = "";
+  imoT = (imoT + 0.0012) % IMO_LOOP.length;
+  const i = Math.floor(imoT);
+  const f = imoT - i;
+  const a = IMO_LOOP[i];
+  const b = IMO_LOOP[(i + 1) % IMO_LOOP.length];
+  const lat = a[0] + (b[0] - a[0]) * f;
+  const lng = a[1] + (b[1] - a[1]) * f;
+  imoMarker.setLngLat([lng, lat]);
+  if (dist(here(), { lat: lat, lng: lng }) < 160 && performance.now() - imoSong > 5000 && typeof tone === "function" && typeof audio === "function") {
+    imoSong = performance.now();
+    try {
+      const ctx = audio();
+      if (ctx && !state.muted) [392, 440, 494, 392].forEach((note, n) => tone(ctx, note, ctx.currentTime + n * 0.18, 0.16, 0.03));
+    } catch (err) { /* no audio */ }
+  }
 }
 
 function syncTown() {
@@ -402,6 +534,9 @@ function syncTown() {
   syncCritters();
   syncTrain();
   syncFurniture();
+  syncWet();
+  syncLights();
+  syncImo();
   const z = map.getZoom();
   if (z < 15.8) {
     if (clusterKey) clearClusters();

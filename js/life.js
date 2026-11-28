@@ -125,6 +125,20 @@ const STORIES = [
       { label: "Help her wait", reply: "The photo is one ear and a bell. She prints you a copy.", toy: { id: "gift-saki", name: "Tiny print", nameJa: "小さなプリント" }, yen: 40 },
       { label: "Tell her to let the cat be", reply: "She closes the camera. Momo stays.", toy: { id: "gift-saki", name: "Tiny print", nameJa: "小さなプリント" }, yen: 20 }
     ]}
+  ]},
+  { id: "imo", name: "Imo", nameJa: "いもさん", role: "Yaki-imo", chapters: [
+    { on: "yakiimo", text: "Imo lifts the lid. The truck smells like a whole street.", choices: [
+      { label: "One, for here", reply: "The paper is too hot, then just right.", flag: "here", yen: 20 },
+      { label: "One, to carry", reply: "He wraps it twice so it survives the walk.", flag: "carry", yen: 20 }
+    ]},
+    { on: "vending", text: "He says a sweet potato wants tea, not coffee.", choices: [
+      { label: "Buy the tea", reply: "He drinks half and leaves you the rest.", flag: "tea", yen: 20 },
+      { label: "Skip the can", reply: "He shrugs. The potato is the drink.", yen: 10 }
+    ]},
+    { on: "onigiri", text: "Aoi notices the warm paper in your pocket.", choices: [
+      { label: "Save it for the kotatsu", reply: "The ending is a shared piece, peeled with cold fingers.", flag: "ending-home", toy: { id: "imo-wrap", name: "Warm wrapper", nameJa: "焼き芋の包み" }, yen: 40 },
+      { label: "Eat it on the curb", reply: "The ending is steam, a curb, and no plates.", flag: "ending-curb", toy: { id: "imo-wrap", name: "Warm wrapper", nameJa: "焼き芋の包み" }, yen: 20 }
+    ]}
   ]}
 ];
 const LOCALS = STORIES;

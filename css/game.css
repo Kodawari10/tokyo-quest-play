@@ -208,7 +208,33 @@ button { cursor: pointer; }
 .share-rain svg { width: 28px; height: 36px; }
 .share-brolly { position: absolute; left: 50%; top: 0; width: 54px; height: 16px; margin-left: -27px; border-radius: 40px 40px 0 0; background: #7eb6d4; box-shadow: inset 0 -3px 0 #5c8eae; }
 .share-brolly::after { content: ""; position: absolute; left: 50%; top: 14px; width: 2px; height: 22px; margin-left: -1px; background: #5c4652; }
-.pin-cat { position: absolute; left: -4px; top: -4px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 2px 0 rgba(120,70,90,.12); display: grid; place-items: center; font-size: 10px; font-style: normal; color: #8a4d64; z-index: 2; }
+.pin-cat { position: absolute; left: -4px; top: -4px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 2px 0 rgba(120,70,90,.12); display: grid; place-items: center; z-index: 2; }
+.pin-cat svg { width: 14px; height: 14px; }
+#sky-band { position: absolute; left: 0; right: 0; top: 0; height: 150px; z-index: 3; pointer-events: none; }
+#map.sky-dawn ~ #sky-band { background: linear-gradient(rgba(255, 168, 130, 0.82), rgba(255, 206, 176, 0.28) 55%, transparent); }
+#map.sky-noon ~ #sky-band { background: linear-gradient(rgba(168, 206, 242, 0.7), rgba(206, 226, 248, 0.2) 55%, transparent); }
+#map.sky-gold ~ #sky-band { background: linear-gradient(rgba(255, 186, 96, 0.75), rgba(255, 214, 150, 0.22) 55%, transparent); }
+#map.sky-dusk ~ #sky-band { background: linear-gradient(rgba(186, 156, 214, 0.72), rgba(220, 186, 206, 0.2) 55%, transparent); }
+#map.sky-night ~ #sky-band { background: linear-gradient(rgba(18, 24, 48, 0.78), rgba(28, 36, 64, 0.2) 60%, transparent); }
+#map.sky-night ~ #sky-band::after { content: "✦     ·      ✦"; position: absolute; left: 28%; top: 78px; color: #fff6ea; letter-spacing: 12px; font-size: 14px; }
+.sprite::before, .pedestrian::before, .furn::before, .imo-truck::before {
+  content: ""; position: absolute; left: 50%; bottom: 0; width: 70%; height: 7px; margin-left: -35%;
+  background: rgba(70, 45, 55, 0.2); border-radius: 50%; filter: blur(0.6px); pointer-events: none;
+}
+.pedestrian, .furn, .imo-truck { position: relative; }
+.sprite.cold .bob::after {
+  content: ""; position: absolute; left: 58%; top: 28px; width: 8px; height: 6px; border-radius: 50%;
+  background: rgba(255,255,255,.75); animation: puff 1.6s ease-out infinite;
+}
+.wet-echo { width: 34px; height: 22px; opacity: 0.32; filter: blur(1.4px); transform: scaleY(-0.55); pointer-events: none; }
+.wet-echo svg { width: 34px; height: 22px; display: block; }
+.light-tree { width: 14px; height: 26px; border-radius: 8px 8px 3px 3px; background: #fff4d4; box-shadow: 0 0 12px 5px rgba(255, 196, 120, 0.95); animation: twinkle 1.6s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: 0.45; transform: scale(0.85); } }
+.imo-truck { width: 42px; height: 26px; }
+.imo-truck svg { width: 42px; height: 26px; display: block; }
+.imo-truck .steam-bit { position: absolute; left: 8px; top: -6px; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.8); animation: puff 1.4s ease-out infinite; }
+.snowflake { display: none; position: absolute; top: -8px; width: 7px; height: 7px; border-radius: 50%; background: #f4f8ff; box-shadow: 0 0 4px #fff; opacity: 0.9; animation: rain-fall 9s linear infinite; }
+#map.snowing ~ .atmosphere .snowflake, #map.snowing .snowflake { display: block; }
 .pin-cat svg { width: 14px; height: 14px; }
 .pedestrian svg { width: 22px; height: 28px; display: block; animation: step-l 0.45s ease-in-out infinite; }
 .pedestrian[data-gait="granny"] svg { animation-duration: 0.72s; }
