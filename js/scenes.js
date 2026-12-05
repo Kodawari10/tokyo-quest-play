@@ -619,6 +619,54 @@ const SCENE_BUILDERS = {
       ${hero(430, 500, 0.85)}
       ${sign("ゲーセン")}`);
   },
+  curry() {
+    return stage("curry", "#fff1df", "#f7e3c4", `
+      ${dressRoof(60, 40, 220, "#c45c4a")}
+      <rect x="90" y="120" width="240" height="140" fill="#f7efe4"/>
+      <rect x="140" y="180" width="140" height="16" fill="#8a5a4a"/>
+      <ellipse cx="180" cy="230" rx="28" ry="10" fill="#e07a4a"/>
+      <ellipse class="steam" cx="180" cy="200" rx="14" ry="6" fill="#fff"/>
+      ${hero(620, 500, 0.9)}
+      ${sign("心")}`);
+  },
+  records() {
+    return stage("records", "#efe8ff", "#fff6ea", `
+      <rect x="80" y="80" width="300" height="220" fill="#fff"/>
+      <circle cx="180" cy="180" r="50" fill="#2a2438"/>
+      <circle cx="180" cy="180" r="8" fill="#f28aaa"/>
+      <rect x="420" y="100" width="28" height="160" fill="#fff"/>
+      <rect x="460" y="90" width="28" height="170" fill="#f4b7c8"/>
+      ${hero(680, 500, 0.9)}
+      ${sign("レコード")}`);
+  },
+  shinryu() {
+    return stage("shinryu", "#e7f0d8", "#fff6ea", `
+      ${dressTorii(80, 80, 1.2)}
+      ${dressRoof(480, 70, 200, "#6b4636")}
+      <rect x="520" y="140" width="140" height="80" fill="#f7efe4"/>
+      ${hero(300, 500, 0.9)}
+      ${sign("真龍寺")}`);
+  },
+  xmas() {
+    return stage("xmas", "#1e2744", "#f7e3c4", `
+      <rect x="80" y="200" width="200" height="120" rx="8" fill="#c45c4a"/>
+      <circle cx="140" cy="160" r="8" fill="#ffe08a"/>
+      <circle cx="180" cy="150" r="6" fill="#f4b7c8"/>
+      <circle cx="210" cy="168" r="7" fill="#fff"/>
+      <rect x="120" y="250" width="40" height="30" rx="4" fill="#fff6ea"/>
+      ${hero(520, 480, 0.9)}
+      ${sign("冬の市")}`);
+  },
+  "taiyaki-oji"() {
+    return stage("taiyaki-oji", "#fff1dc", "#f7c3d4", `
+      <rect x="80" y="160" width="280" height="160" rx="12" fill="#8a5a4a"/>
+      <ellipse cx="200" cy="230" rx="40" ry="16" fill="#e7c48a"/>
+      <path d="M170 220 q30 -40 60 0" fill="#c45c4a"/>
+      <circle cx="520" cy="200" r="28" fill="#ffe3cf"/>
+      <rect x="496" y="220" width="48" height="40" rx="8" fill="#6a4038"/>
+      ${hero(700, 500, 0.9)}
+      ${sign("柳屋")}`);
+  },
   "alley-sento"() {
     return stage("alley-sento", "#d7e8f2", "#fff6ea", `
       ${dressRoof(60, 40, 240, "#6a8aa0")}

@@ -672,6 +672,63 @@ const MISSIONS = [
     tip: "Suwa Shrine is a real shrine in Yanaka, north of the shopping street. The cats are the neighborhood's, not a statue. Walk quietly and they stay."
   },
   {
+    id: "curry", secret: false, glyph: "bowl", area: "Shimokitazawa", areaJa: "下北沢",
+    title: "Curry counter", titleJa: "カレー食堂",
+    blurb: "Curry Shokudo Kokoro. Six seats, one pot, Shimokitazawa.",
+    verb: "Order", verbJa: "頼む", kind: "choice",
+    prompt: "The counter is already warm. Mild or hot.",
+    promptJa: "心のカレー",
+    choices: [
+      { id: "mild", label: "甘口", sub: "Mild", line: "Sweet, and gone before the rice cools." },
+      { id: "hot", label: "辛口", sub: "Hot", line: "You finish the water. You would order it again." }
+    ]
+  },
+  {
+    id: "records", secret: false, glyph: "lane", area: "Shimokitazawa", areaJa: "下北沢",
+    title: "Record crates", titleJa: "レコード",
+    blurb: "Jet Set Records. Sleeves, a listening corner, no hurry.",
+    verb: "Flip", verbJa: "めくる", kind: "confirm",
+    prompt: "The jackets are worn in the right way.",
+    promptJa: "ジャケット", button: "Listen to one", buttonJa: "一曲",
+    reward: "You leave without a record, and with the song anyway."
+  },
+  {
+    id: "shinryu", secret: true, glyph: "torii", area: "Shimokitazawa", areaJa: "下北沢",
+    title: "Temple off the racks", titleJa: "真龍寺",
+    blurb: "Shinryu-ji, one lane back from the vintage street.",
+    verb: "Bow", verbJa: "参る", kind: "confirm",
+    prompt: "The thrift racks are twenty steps away. Here it is quiet.",
+    promptJa: "路地の寺", button: "Stand a minute", buttonJa: "しばらく",
+    reward: "A bell, then the street again.",
+    tipTitle: "Local tip",
+    tip: "Shinryu-ji is a small temple tucked among the Shimokitazawa shops, not a sightseeing gate. The street outside is louder than the yard. A minute is enough."
+  },
+  {
+    id: "xmas", secret: false, glyph: "lantern", area: "Hibiya", areaJa: "日比谷",
+    title: "Winter market", titleJa: "冬の市",
+    when: { month: 12, from: 1, to: 25 },
+    blurb: "An evening stall at Hibiya Park. Lights, wool, and a hot cup.",
+    verb: "Warm up", verbJa: "あたる", kind: "choice",
+    prompt: "The cup is hot enough to hold with both hands.",
+    promptJa: "甘酒",
+    choices: [
+      { id: "amazake", label: "甘酒", sub: "Amazake", line: "Sweet, warm, and not very strong." },
+      { id: "cocoa", label: "ココア", sub: "Cocoa", line: "The stall adds one extra marshmallow." }
+    ]
+  },
+  {
+    id: "taiyaki-oji", secret: false, glyph: "candy", area: "Kuramae", areaJa: "蔵前",
+    title: "Taiyaki grandpa", titleJa: "たい焼きのじいちゃん",
+    blurb: "Yanagiya taiyaki. The iron has been his longer than the street has been loud.",
+    verb: "Order", verbJa: "頼む", kind: "choice",
+    prompt: "He asks which side you want facing you.",
+    promptJa: "どっちの面",
+    choices: [
+      { id: "custard", label: "カスタード", sub: "Custard", line: "Warm, and it drips if you rush." },
+      { id: "bean", label: "あん", sub: "Red bean", line: "The classic. He nods like you passed a small test." }
+    ]
+  },
+  {
     id: "arcade", secret: false, east: true, repeat: true, glyph: "arcade", area: "Akihabara", areaJa: "秋葉原",
     title: "Game center", titleJa: "ゲームセンター",
     blurb: "GiGO Akihabara 5. Move the claw, or sit for a purikura.",
@@ -750,6 +807,11 @@ const EXTRA_PLACES = [
   { id: "mochi-yanaka", mission: "mochi", name: "Yanaka mochi house", nameJa: "谷中の餅つき", areaJa: "谷中", lat: 35.72815, lng: 139.76655, osm: "node/8691137817", radius: 42 },
   { id: "kotatsu-yanaka", mission: "kotatsu", name: "Yanaka kotatsu", nameJa: "谷中のこたつ", areaJa: "谷中", lat: 35.72815, lng: 139.76655, osm: "node/8691137817", radius: 42 },
   { id: "gigo5", mission: "arcade", name: "GiGO Akihabara 5", nameJa: "GiGO秋葉原5号館", areaJa: "秋葉原", lat: 35.6987515, lng: 139.770659, osm: "node/7656396948", radius: 40, repeat: true },
+  { id: "kokoro", mission: "curry", name: "Curry Shokudo Kokoro", nameJa: "カレー食堂 心", areaJa: "下北沢", lat: 35.6634557, lng: 139.6685561, osm: "node/2494848052", radius: 36 },
+  { id: "jetset", mission: "records", name: "Jet Set Records", nameJa: "ジェットセットレコード", areaJa: "下北沢", lat: 35.6631133, lng: 139.669242, osm: "node/11697102742", radius: 36 },
+  { id: "shinryu", mission: "shinryu", name: "Shinryu-ji", nameJa: "真龍寺", areaJa: "下北沢", lat: 35.6638042, lng: 139.6675721, osm: "node/1851291191", radius: 36 },
+  { id: "hibiya-market", mission: "xmas", name: "Hibiya winter stall", nameJa: "日比谷の冬の市", areaJa: "日比谷", lat: 35.6737111, lng: 139.7561768, osm: "way/145408909", radius: 70 },
+  { id: "yanagiya", mission: "taiyaki-oji", name: "Yanagiya taiyaki", nameJa: "柳屋 たい焼き", areaJa: "蔵前", lat: 35.6854243, lng: 139.7840329, osm: "node/4363733289", radius: 36 },
   { id: "asahi-yu", mission: "alley-sento", name: "Asahi-yu", nameJa: "朝日湯", areaJa: "谷中", lat: 35.7244, lng: 139.76449, osm: "node/5387240861", radius: 40 },
   { id: "suwa", mission: "suwa-cats", name: "Suwa Shrine", nameJa: "諏訪神社", areaJa: "谷中", lat: 35.73058, lng: 139.76697, osm: "way/698623646", radius: 42 }
 ];

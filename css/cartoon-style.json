@@ -116,12 +116,20 @@
       }
     },
     {
+      "id": "dawn-wash", "type": "fill", "source": "wash",
+      "paint": { "fill-color": "#ffb090", "fill-opacity": 0 }
+    },
+    {
+      "id": "gold-wash", "type": "fill", "source": "wash",
+      "paint": { "fill-color": "#f0b060", "fill-opacity": 0 }
+    },
+    {
       "id": "dusk-wash", "type": "fill", "source": "wash",
-      "paint": { "fill-color": "#e7a15a", "fill-opacity": 0 }
+      "paint": { "fill-color": "#c4a8dc", "fill-opacity": 0 }
     },
     {
       "id": "night-wash", "type": "fill", "source": "wash",
-      "paint": { "fill-color": "#2a3148", "fill-opacity": 0 }
+      "paint": { "fill-color": "#24304a", "fill-opacity": 0 }
     },
     {
       "id": "road-major", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation_name",

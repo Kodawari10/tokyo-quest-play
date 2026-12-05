@@ -139,7 +139,8 @@ const state = {
   tales: {},
   seasonPick: "",
   rally: [],
-  moodDate: ""
+  moodDate: "",
+  datePick: ""
 };
 
 let map, player, poiMarkers = [], lanternMarkers = [], landmarkMarkers = [], audioCtx, locMap, musicTimer, timingFrame, rhythmTimer, performerFrame, rainGain;
@@ -176,12 +177,25 @@ function formatDist(m) {
   return (m / 1000).toFixed(1) + " km";
 }
 function done(id) { return !!state.completed[id]; }
+function gameDate() {
+  if (state.datePick) return new Date(state.datePick + "T12:00:00");
+  return new Date();
+}
+function inWhen(when) {
+  const d = gameDate();
+  if (when.month != null && d.getMonth() + 1 !== when.month) return false;
+  const day = d.getDate();
+  if (when.from != null && day < when.from) return false;
+  if (when.to != null && day > when.to) return false;
+  return true;
+}
 function playableMissions() {
   return MISSIONS.filter((m) => {
     if (m.east && !state.east) return false;
     if (m.season && m.season !== seasonId()) return false;
     if (m.rumor && !(state.rumors || []).includes(m.rumor)) return false;
     if (m.after && !done(m.after)) return false;
+    if (m.when && !inWhen(m.when)) return false;
     return true;
   });
 }
@@ -238,7 +252,8 @@ function save() {
     festival: state.festival || null,
     seasonPick: state.seasonPick || "",
     rally: state.rally || [],
-    moodDate: state.moodDate || ""
+    moodDate: state.moodDate || "",
+    datePick: state.datePick || ""
   };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* ignore quota */ }
   movedSinceSave = false;
@@ -805,12 +820,26 @@ function applySky() {
     el.classList.toggle("season-" + s, s === season);
     document.body.classList.toggle("season-" + s, s === season);
   });
-  if (map && map.getLayer("dusk-wash")) {
-    map.setPaintProperty("dusk-wash", "fill-opacity", evening ? 0.2 : 0);
-    map.setPaintProperty("night-wash", "fill-opacity", night ? 0.5 : 0);
-  }
+  const wash = {
+    "dawn-wash": sky === "dawn" ? 0.28 : 0,
+    "gold-wash": sky === "gold" ? 0.22 : 0,
+    "dusk-wash": sky === "dusk" ? 0.26 : 0,
+    "night-wash": sky === "night" ? 0.42 : 0
+  };
+  Object.keys(wash).forEach((id) => {
+    if (map && map.getLayer(id)) map.setPaintProperty(id, "fill-opacity", wash[id]);
+  });
   syncLanterns();
   syncLandmarks();
+}
+function skyWash() {
+  if (!map || !map.getLayer("dawn-wash")) return null;
+  return {
+    dawn: map.getPaintProperty("dawn-wash", "fill-opacity"),
+    gold: map.getPaintProperty("gold-wash", "fill-opacity"),
+    dusk: map.getPaintProperty("dusk-wash", "fill-opacity"),
+    night: map.getPaintProperty("night-wash", "fill-opacity")
+  };
 }
 function syncLanterns() {
   lanternMarkers.forEach((mk) => mk.remove());
@@ -1660,7 +1689,19 @@ function mountLocMap(place) {
   const pin = document.createElement("div");
   pin.className = "loc-pin";
   new maplibregl.Marker({ element: pin, anchor: "center" }).setLngLat([place.lng, place.lat]).addTo(locMap);
-  locMap.on("load", () => locMap && locMap.resize());
+  locMap.on("load", () => {
+    if (!locMap) return;
+    locMap.resize();
+    if (typeof imoHere === "function") {
+      const truck = imoHere();
+      if (truck) {
+        const mark = document.createElement("div");
+        mark.className = "imo-pip";
+        mark.textContent = "芋";
+        new maplibregl.Marker({ element: mark, anchor: "center" }).setLngLat([truck.lng, truck.lat]).addTo(locMap);
+      }
+    }
+  });
 }
 
 function runTiming(successLine) {
@@ -1812,7 +1853,10 @@ function finish(detailLine) {
   coinPop("+" + (EARN[m.id] ?? 170));
   burst();
   if (m.id === "fireworks") playFireworks();
-  if (m.id === "mochi") grantWear("scarf");
+  if (m.id === "mochi") {
+    grantWear("scarf");
+    giveToy({ id: "kinako-mochi", name: "Kinako mochi", nameJa: "きなこ餅" });
+  }
   if (m.id === "kotatsu") {
     grantWear("hanten");
     giveToy({ id: "mikan-charm", name: "Mikan charm", nameJa: "みかんのお守り" });
@@ -2492,6 +2536,7 @@ function bootSelect() {
     state.seasonPick = "";
     state.rally = [];
     state.moodDate = "";
+    state.datePick = "";
     save();
     startGame(false);
   });
@@ -2536,7 +2581,8 @@ function bootSelect() {
       festival: data.festival || null,
       seasonPick: data.seasonPick || "",
       rally: data.rally || [],
-      moodDate: data.moodDate || ""
+      moodDate: data.moodDate || "",
+      datePick: data.datePick || ""
     });
     backfillStamps();
     startGame(true);

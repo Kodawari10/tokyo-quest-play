@@ -139,6 +139,20 @@ const STORIES = [
       { label: "Save it for the kotatsu", reply: "The ending is a shared piece, peeled with cold fingers.", flag: "ending-home", toy: { id: "imo-wrap", name: "Warm wrapper", nameJa: "焼き芋の包み" }, yen: 40 },
       { label: "Eat it on the curb", reply: "The ending is steam, a curb, and no plates.", flag: "ending-curb", toy: { id: "imo-wrap", name: "Warm wrapper", nameJa: "焼き芋の包み" }, yen: 20 }
     ]}
+  ]},
+  { id: "oji", name: "Yoji", nameJa: "ようじじい", role: "Taiyaki", chapters: [
+    { on: "taiyaki-oji", text: "He watches which face of the fish you choose.", choices: [
+      { label: "Custard, please", reply: "He says the young ones always start there.", flag: "custard", yen: 10 },
+      { label: "Red bean, like always", reply: "He says that is how his regulars talk.", flag: "bean", yen: 10 }
+    ]},
+    { on: "vending", text: "The iron is hot. He wants a tea for after.", choices: [
+      { label: "Leave the tea on his counter", reply: "He drinks it facing the street.", yen: 20 },
+      { label: "Tell him the machine was sold out", reply: "He laughs. The taiyaki was enough.", yen: 10 }
+    ]},
+    { on: "records", text: "Aoi passed along that you survived the iron.", choices: [
+      { label: "Go back for one more", reply: "The ending is a second fish, on the house, still too hot.", flag: "ending-second", toy: { id: "oji-paper", name: "Taiyaki paper", nameJa: "たい焼きの紙" }, yen: 30 },
+      { label: "Send him your thanks", reply: "The ending is a wave from the iron, and no second fish.", flag: "ending-wave", toy: { id: "oji-paper", name: "Taiyaki paper", nameJa: "たい焼きの紙" }, yen: 10 }
+    ]}
   ]}
 ];
 const LOCALS = STORIES;

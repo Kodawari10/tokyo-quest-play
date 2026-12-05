@@ -233,6 +233,7 @@ button { cursor: pointer; }
 .imo-truck { width: 42px; height: 26px; }
 .imo-truck svg { width: 42px; height: 26px; display: block; }
 .imo-truck .steam-bit { position: absolute; left: 8px; top: -6px; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.8); animation: puff 1.4s ease-out infinite; }
+.imo-pip { width: 22px; height: 22px; border-radius: 50%; background: #c45c4a; color: #fff; font-size: 11px; display: grid; place-items: center; border: 2px solid #fff; }
 .snowflake { display: none; position: absolute; top: -8px; width: 7px; height: 7px; border-radius: 50%; background: #f4f8ff; box-shadow: 0 0 4px #fff; opacity: 0.9; animation: rain-fall 9s linear infinite; }
 #map.snowing ~ .atmosphere .snowflake, #map.snowing .snowflake { display: block; }
 .pin-cat svg { width: 14px; height: 14px; }
@@ -385,8 +386,9 @@ button { cursor: pointer; }
   50% { transform: translateY(-4px); }
 }
 #map.night .win { fill: #ffe7a8; }
-#map.evening .win { fill: #ffe3b0; }
-#map.night .chochin, #map.evening .chochin { filter: drop-shadow(0 0 4px #ffb15a); }
+#map.evening .win, #map.sky-dusk .win, #map.sky-gold .win { fill: #ffe3b0; }
+#map.sky-dawn .win { fill: #ffe0c4; }
+#map.night .chochin, #map.evening .chochin, #map.sky-dusk .chochin, #map.sky-gold .chochin { filter: drop-shadow(0 0 6px #ffb15a); }
 .steam-bit, .noren { transform-box: fill-box; transform-origin: center top; }
 .pin .noren { animation: noren-sway 3.6s ease-in-out infinite; }
 .pin .steam-bit { animation: rise 3.2s ease-out infinite; }
@@ -630,10 +632,10 @@ button { cursor: pointer; }
   .scores { display: none; }
   .who strong { font-size: 14px; }
   .hud { flex-wrap: wrap; }
-  .hud-buttons { flex-wrap: wrap; justify-content: flex-end; max-width: 188px; }
-  .maplibregl-ctrl-top-right { top: 132px; }
-  .icon-btn { width: 34px; height: 34px; border-radius: 12px; font-size: 16px; }
-  .compass { top: 112px; max-width: calc(100% - 20px); }
+  .hud-buttons { flex-wrap: wrap; justify-content: flex-end; max-width: 176px; }
+  .maplibregl-ctrl-top-right { top: 156px; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; font-size: 16px; }
+  .compass { top: 148px; max-width: calc(100% - 20px); }
   .compass .meta { min-width: 0; }
   .compass .meta strong, .compass .meta small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }
   .toast { top: 168px; bottom: auto; left: 12px; right: 12px; transform: none; max-width: none; }

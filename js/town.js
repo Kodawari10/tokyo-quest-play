@@ -269,32 +269,81 @@ function assignSidewalk(p, i) {
   });
   if (!near.length) return false;
   const pick = near[i % near.length];
-  p.coords = pick.line;
-  p.total = lineMeters(p.coords);
-  const spread = ((i % 5) - 2) * 8;
-  let along = pick.hit.along + spread;
-  along = ((along % p.total) + p.total) % p.total;
-  p.along = Math.min(p.total - 0.8, Math.max(0.8, along));
-  p.dir = i % 2 === 0 ? 1 : -1;
-  p.side = (i % 2 === 0 ? 1 : -1) * (p.kind === "couple" ? 12 : 16);
-  const probe = walkPoint(p.coords, p.along);
+  p.center = pick.line;
+  p.sideSign = (i % 2 === 0 ? 1 : -1) * (p.kind === "couple" ? 12 : 16);
+  const probe = walkPoint(p.center, Math.min(pick.hit.along, lineMeters(p.center) - 1));
   const shifted = (sign) => ({
     lng: probe.lng + (probe.sideE * sign) / mLng(probe.lat),
     lat: probe.lat + (probe.sideN * sign) / M_LAT
   });
-  const onRoad = shifted(p.side);
-  if (overBuilding(onRoad.lat, onRoad.lng)) {
-    const flip = shifted(-p.side);
-    if (!overBuilding(flip.lat, flip.lng)) p.side = -p.side;
+  if (overBuilding(shifted(p.sideSign).lat, shifted(p.sideSign).lng) && !overBuilding(shifted(-p.sideSign).lat, shifted(-p.sideSign).lng)) {
+    p.sideSign = -p.sideSign;
   }
+  p.coords = offsetPolyline(p.center, p.sideSign);
+  p.onOffset = true;
+  p.side = 0;
+  p.total = lineMeters(p.coords);
+  const spread = ((i % 5) - 2) * 8;
+  let along = pick.hit.along + spread;
+  along = ((along % p.total) + p.total) % p.total;
+  p.along = Math.min(Math.max(0.8, p.total - 0.8), Math.max(0.8, along));
+  p.dir = i % 2 === 0 ? 1 : -1;
   p.speed = 0.9 + (i % 4) * 0.15;
   return true;
 }
 
+function offsetPolyline(coords, sideM) {
+  const out = [];
+  for (let i = 0; i < coords.length; i++) {
+    const prev = coords[Math.max(0, i - 1)];
+    const next = coords[Math.min(coords.length - 1, i + 1)];
+    const lat = coords[i][1];
+    const east = (next[0] - prev[0]) * mLng(lat);
+    const north = (next[1] - prev[1]) * M_LAT;
+    const hyp = Math.hypot(east, north) || 1;
+    const sideE = -north / hyp;
+    const sideN = east / hyp;
+    out.push([
+      coords[i][0] + (sideE * sideM) / mLng(lat),
+      coords[i][1] + (sideN * sideM) / M_LAT
+    ]);
+  }
+  return out.length > 1 ? out : coords;
+}
+
 function placeOnSidewalk(p) {
   const pos = walkPoint(p.coords, p.along);
-  const lng = pos.lng + (pos.sideE * p.side) / mLng(pos.lat);
-  const lat = pos.lat + (pos.sideN * p.side) / M_LAT;
+  const side = p.onOffset ? 0 : p.side;
+  let lng = pos.lng + (pos.sideE * side) / mLng(pos.lat);
+  let lat = pos.lat + (pos.sideN * side) / M_LAT;
+  if (p.onOffset && p.center && overBuilding(lat, lng)) {
+    const base = walkPoint(p.center, Math.min(p.along, Math.max(0.5, lineMeters(p.center) - 0.5)));
+    const extra = Math.sign(p.sideSign || 1) * (Math.abs(p.sideSign || 14) + 10);
+    const alt = [
+      extra,
+      -extra,
+      Math.sign(extra) * (Math.abs(extra) + 8)
+    ];
+    for (let n = 0; n < alt.length; n++) {
+      const tryLng = base.lng + (base.sideE * alt[n]) / mLng(base.lat);
+      const tryLat = base.lat + (base.sideN * alt[n]) / M_LAT;
+      if (!overBuilding(tryLat, tryLng)) { lng = tryLng; lat = tryLat; break; }
+    }
+  }
+  let hop = 0;
+  while (overBuilding(lat, lng) && hop < 6) {
+    p.along += (p.dir || 1) * 7;
+    if (p.along > p.total - 0.6 || p.along < 0.6) turnCorner(p);
+    p.along = Math.min(Math.max(0.6, p.along), Math.max(0.6, p.total - 0.6));
+    const hopPos = walkPoint(p.coords, p.along);
+    lng = hopPos.lng;
+    lat = hopPos.lat;
+    hop += 1;
+  }
+  if (overBuilding(lat, lng)) {
+    p.el.style.display = "none";
+    return;
+  }
   p.lng = lng;
   p.lat = lat;
   p.marker.setLngLat([lng, lat]);
@@ -304,17 +353,23 @@ function placeOnSidewalk(p) {
 }
 
 function turnCorner(p) {
-  const end = p.dir > 0 ? p.coords[p.coords.length - 1] : p.coords[0];
-  const next = roadCache.find((line) => line !== p.coords && (sameCorner(line[0], end) || sameCorner(line[line.length - 1], end)));
+  const src = p.center || p.coords;
+  const end = p.dir > 0 ? src[src.length - 1] : src[0];
+  const next = roadCache.find((line) => line !== src && (sameCorner(line[0], end) || sameCorner(line[line.length - 1], end)));
   if (!next) {
     p.dir *= -1;
-    p.along = p.dir > 0 ? 1 : p.total - 1;
+    p.along = p.dir > 0 ? 1 : Math.max(1, p.total - 1);
     return;
   }
-  p.coords = next;
-  p.total = lineMeters(next);
+  p.center = next;
+  p.coords = p.onOffset ? offsetPolyline(next, p.sideSign || 14) : next;
+  p.total = lineMeters(p.coords);
   if (sameCorner(next[0], end)) { p.along = 1.2; p.dir = 1; }
   else { p.along = Math.max(1, p.total - 1.2); p.dir = -1; }
+}
+
+function crowdInside() {
+  return crowd.filter((p) => p.el.style.display !== "none" && p.lat && overBuilding(p.lat, p.lng)).length;
 }
 
 function ensureCrowd() {
@@ -495,7 +550,17 @@ function syncLights() {
 let imoMarker = null;
 let imoT = 0;
 let imoSong = 0;
-const IMO_LOOP = [[35.6591, 139.6994], [35.6601, 139.7012], [35.6587, 139.7022], [35.6579, 139.7004]];
+const IMO_LOOP = [
+  [35.6595, 139.7010],
+  [35.6540, 139.7058],
+  [35.6467, 139.7101],
+  [35.6442, 139.7035],
+  [35.6441, 139.6990],
+  [35.6508, 139.6958],
+  [35.6568, 139.6984]
+];
+let imoPos = null;
+function imoHere() { return imoPos; }
 
 function syncImo() {
   const season = seasonId();
@@ -511,13 +576,14 @@ function syncImo() {
     imoMarker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(IMO_LOOP[0].slice().reverse()).addTo(map);
   }
   imoMarker.getElement().style.display = "";
-  imoT = (imoT + 0.0012) % IMO_LOOP.length;
+  imoT = (imoT + 0.00045) % IMO_LOOP.length;
   const i = Math.floor(imoT);
   const f = imoT - i;
   const a = IMO_LOOP[i];
   const b = IMO_LOOP[(i + 1) % IMO_LOOP.length];
   const lat = a[0] + (b[0] - a[0]) * f;
   const lng = a[1] + (b[1] - a[1]) * f;
+  imoPos = { lat: lat, lng: lng };
   imoMarker.setLngLat([lng, lat]);
   if (dist(here(), { lat: lat, lng: lng }) < 160 && performance.now() - imoSong > 5000 && typeof tone === "function" && typeof audio === "function") {
     imoSong = performance.now();
