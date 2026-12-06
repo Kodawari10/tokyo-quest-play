@@ -25,7 +25,8 @@ const HOURS = {
   ameyoko: [8, 18, "Ameyoko is a morning and afternoon market."],
   senso: [6, 17, "The temple grounds are a daytime visit."],
   kanda: [9, 17, "The shrine on the hill is a daytime stop."],
-  gacha: [10, 21, "The capsule machines open at 10."]
+  gacha: [10, 21, "The capsule machines open at 10."],
+  "river-bench": [17, 23, "The river show waits until evening."]
 };
 const CAPSULES = [
   { id: "shiba", name: "Shiba squeeze", nameJa: "柴犬", rare: false },
@@ -512,6 +513,12 @@ function step(dt) {
       else { vx = dx / d; vy = dy / d; }
     }
   }
+  let atRed = false;
+  if (typeof crossingHere === "function") {
+    const cross = crossingHere();
+    if (cross && cross.phase === "wait" && dist(here(), cross) < 14) atRed = true;
+  }
+  if (atRed) { vx = 0; vy = 0; }
   const moving = !!(vx || vy);
   walkEase = moving ? Math.min(1, walkEase + dt * 2.4) : Math.max(0, walkEase - dt * 3.2);
   if (moving) {
@@ -539,7 +546,8 @@ function step(dt) {
   }
   const sp = document.getElementById("sprite");
   if (sp) {
-    sp.classList.toggle("walking", moving);
+    sp.classList.toggle("walking", moving && !atRed);
+    sp.classList.toggle("wait-light", atRed);
     sp.classList.toggle("idle", !moving && !restPose);
     sp.classList.toggle("sit", restPose === "sit" || restPose === "yawn" || restPose === "nap");
     sp.classList.toggle("yawn", restPose === "yawn");
@@ -821,10 +829,10 @@ function applySky() {
     document.body.classList.toggle("season-" + s, s === season);
   });
   const wash = {
-    "dawn-wash": sky === "dawn" ? 0.28 : 0,
-    "gold-wash": sky === "gold" ? 0.22 : 0,
-    "dusk-wash": sky === "dusk" ? 0.26 : 0,
-    "night-wash": sky === "night" ? 0.42 : 0
+    "dawn-wash": sky === "dawn" ? 0.1 : 0,
+    "gold-wash": sky === "gold" ? 0.08 : 0,
+    "dusk-wash": sky === "dusk" ? 0.1 : 0,
+    "night-wash": sky === "night" ? 0.2 : 0
   };
   Object.keys(wash).forEach((id) => {
     if (map && map.getLayer(id)) map.setPaintProperty(id, "fill-opacity", wash[id]);
@@ -1600,6 +1608,7 @@ function renderCard() {
       <div id="loc-map" class="loc-map"></div>
       <p class="osm-note">${esc(stamp.lat.toFixed(5))}, ${esc(stamp.lng.toFixed(5))} · OpenStreetMap ${esc(stamp.osm)} · +¥${EARN[m.id] ?? 170}</p>
       <button class="btn primary" id="card-continue" style="width:100%;margin-top:8px">地図で見る On the map</button>
+      ${m.id === "river-bench" ? `<button class="btn" id="bench-show" type="button" style="width:100%;margin-top:8px">花火を見る Watch the sky</button>` : ""}
       <p>${esc(state.rewardLine || m.reward || "")}</p>
       <button class="btn" id="snap-scene" type="button" style="width:100%;margin-top:8px">場面を残す Save this scene</button>
       ${tip}
@@ -1919,12 +1928,14 @@ function bind() {
     const confirmBtn = e.target.closest("[data-confirm]");
     const ritualBtn = e.target.closest("[data-ritual]");
     const cont = e.target.closest("#card-continue");
+    const benchShow = e.target.closest("#bench-show");
     const beat = e.target.closest("[data-beat]");
     const pull = e.target.closest("#gacha-pull");
     const fortune = e.target.closest("[data-fortune]");
     const tale = e.target.closest("[data-tale]");
     const snap = e.target.closest("#snap-scene");
     const enterArcade = e.target.closest("#arcade-enter");
+    if (benchShow) { closeCard(); startHanabi(); return; }
     if (tale && state.storyOffer) { applyTale(Number(tale.dataset.tale)); renderCard(); return; }
     if (snap) { captureScene(); return; }
     if (enterArcade) { openArcade(); return; }

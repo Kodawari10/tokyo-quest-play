@@ -717,6 +717,28 @@ const MISSIONS = [
     ]
   },
   {
+    id: "hyogo", secret: true, glyph: "lane", area: "Kagurazaka", areaJa: "神楽坂",
+    title: "Stone alley", titleJa: "兵庫横丁",
+    blurb: "Hyogo Yokocho, a stone lane off Kagurazaka.",
+    verb: "Step in", verbJa: "入る", kind: "confirm",
+    prompt: "The lane is barely wider than a taiyaki iron.",
+    promptJa: "石の路地", button: "Walk to the end", buttonJa: "奥まで",
+    reward: "Damp stone, a high wall, and the main street still one turn away.",
+    tipTitle: "Local tip",
+    tip: "Hyogo Yokocho is a narrow stone lane on the Kagurazaka side streets. It is a real alley, not a theme-park set. Voices carry. Walking through without stopping is normal."
+  },
+  {
+    id: "river-bench", secret: true, glyph: "stream", area: "Sumida", areaJa: "隅田",
+    title: "River bench", titleJa: "川辺のベンチ",
+    blurb: "A bench on the Sumida bank. Sit, and the sky remembers the summer show.",
+    verb: "Sit", verbJa: "座る", kind: "confirm",
+    prompt: "The water takes the lights twice: once in the air, once on the river.",
+    promptJa: "もう一度", button: "Sit down", buttonJa: "腰をおろす",
+    reward: "The bench is yours for one show.",
+    tipTitle: "Local tip",
+    tip: "This bench sits on the bank of the Sumida, the same river way as the fireworks spot. It is a place to sit, not a separately surveyed bench. The show can be watched again from here in the evening."
+  },
+  {
     id: "taiyaki-oji", secret: false, glyph: "candy", area: "Kuramae", areaJa: "蔵前",
     title: "Taiyaki grandpa", titleJa: "たい焼きのじいちゃん",
     blurb: "Yanagiya taiyaki. The iron has been his longer than the street has been loud.",
@@ -812,6 +834,8 @@ const EXTRA_PLACES = [
   { id: "shinryu", mission: "shinryu", name: "Shinryu-ji", nameJa: "真龍寺", areaJa: "下北沢", lat: 35.6638042, lng: 139.6675721, osm: "node/1851291191", radius: 36 },
   { id: "hibiya-market", mission: "xmas", name: "Hibiya winter stall", nameJa: "日比谷の冬の市", areaJa: "日比谷", lat: 35.6737111, lng: 139.7561768, osm: "way/145408909", radius: 70 },
   { id: "yanagiya", mission: "taiyaki-oji", name: "Yanagiya taiyaki", nameJa: "柳屋 たい焼き", areaJa: "蔵前", lat: 35.6854243, lng: 139.7840329, osm: "node/4363733289", radius: 36 },
+  { id: "hyogo", mission: "hyogo", name: "Hyogo Yokocho", nameJa: "兵庫横丁", areaJa: "神楽坂", lat: 35.7024504, lng: 139.7398422, osm: "node/10681466205", radius: 28 },
+  { id: "sumida-bench", mission: "river-bench", name: "Sumida bank bench", nameJa: "隅田のベンチ", areaJa: "隅田", lat: 35.7146, lng: 139.8025, osm: "way/1238042192", radius: 48 },
   { id: "asahi-yu", mission: "alley-sento", name: "Asahi-yu", nameJa: "朝日湯", areaJa: "谷中", lat: 35.7244, lng: 139.76449, osm: "node/5387240861", radius: 40 },
   { id: "suwa", mission: "suwa-cats", name: "Suwa Shrine", nameJa: "諏訪神社", areaJa: "谷中", lat: 35.73058, lng: 139.76697, osm: "way/698623646", radius: 42 }
 ];

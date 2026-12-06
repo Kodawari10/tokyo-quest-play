@@ -657,6 +657,27 @@ const SCENE_BUILDERS = {
       ${hero(520, 480, 0.9)}
       ${sign("冬の市")}`);
   },
+  hyogo() {
+    return stage("hyogo", "#d7e4d4", "#c4b8a8", `
+      <rect x="70" y="80" width="90" height="280" fill="#8a7068"/>
+      <rect x="250" y="70" width="110" height="300" fill="#6a5848"/>
+      <rect x="160" y="220" width="90" height="18" fill="#b7a090"/>
+      <rect x="160" y="260" width="90" height="18" fill="#c4b09a"/>
+      <rect x="160" y="300" width="90" height="18" fill="#b7a090"/>
+      ${hero(520, 500, 0.9)}
+      ${sign("兵庫")}`);
+  },
+  "river-bench"() {
+    return stage("river-bench", "#1e2744", "#7eb6d4", `
+      <rect x="0" y="300" width="960" height="140" fill="#3a6f8a"/>
+      <rect x="180" y="250" width="160" height="18" rx="6" fill="#8a5a4a"/>
+      <rect x="200" y="268" width="12" height="28" fill="#6a4038"/>
+      <rect x="308" y="268" width="12" height="28" fill="#6a4038"/>
+      <circle cx="220" cy="120" r="8" fill="#ffe08a"/>
+      <circle cx="280" cy="90" r="6" fill="#ff8fb3"/>
+      ${hero(620, 460, 0.85)}
+      ${sign("隅田")}`);
+  },
   "taiyaki-oji"() {
     return stage("taiyaki-oji", "#fff1dc", "#f7c3d4", `
       <rect x="80" y="160" width="280" height="160" rx="12" fill="#8a5a4a"/>

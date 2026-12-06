@@ -210,6 +210,12 @@ button { cursor: pointer; }
 .share-brolly::after { content: ""; position: absolute; left: 50%; top: 14px; width: 2px; height: 22px; margin-left: -1px; background: #5c4652; }
 .pin-cat { position: absolute; left: -4px; top: -4px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 2px 0 rgba(120,70,90,.12); display: grid; place-items: center; z-index: 2; }
 .pin-cat svg { width: 14px; height: 14px; }
+#horizon { position: absolute; left: 0; right: 0; top: 0; height: 68%; z-index: 2; pointer-events: none; }
+#map.sky-dawn ~ #horizon { background: linear-gradient(to bottom, rgba(255, 156, 118, 0.72), rgba(255, 196, 168, 0.28) 38%, transparent 76%); }
+#map.sky-noon ~ #horizon { background: linear-gradient(to bottom, rgba(156, 198, 236, 0.55), rgba(198, 220, 244, 0.16) 40%, transparent 74%); }
+#map.sky-gold ~ #horizon { background: linear-gradient(to bottom, rgba(255, 176, 86, 0.62), rgba(255, 210, 140, 0.2) 42%, transparent 76%); }
+#map.sky-dusk ~ #horizon { background: linear-gradient(to bottom, rgba(176, 146, 206, 0.6), rgba(214, 180, 204, 0.18) 40%, transparent 76%); }
+#map.sky-night ~ #horizon { background: linear-gradient(to bottom, rgba(14, 20, 42, 0.72), rgba(28, 36, 64, 0.22) 46%, transparent 78%); }
 #sky-band { position: absolute; left: 0; right: 0; top: 0; height: 150px; z-index: 3; pointer-events: none; }
 #map.sky-dawn ~ #sky-band { background: linear-gradient(rgba(255, 168, 130, 0.82), rgba(255, 206, 176, 0.28) 55%, transparent); }
 #map.sky-noon ~ #sky-band { background: linear-gradient(rgba(168, 206, 242, 0.7), rgba(206, 226, 248, 0.2) 55%, transparent); }
@@ -234,6 +240,15 @@ button { cursor: pointer; }
 .imo-truck svg { width: 42px; height: 26px; display: block; }
 .imo-truck .steam-bit { position: absolute; left: 8px; top: -6px; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.8); animation: puff 1.4s ease-out infinite; }
 .imo-pip { width: 22px; height: 22px; border-radius: 50%; background: #c45c4a; color: #fff; font-size: 11px; display: grid; place-items: center; border: 2px solid #fff; }
+.furn.crossing.red .sig-red { fill: #ff5a5a; }
+.furn.crossing.go .sig-go { fill: #7dcaa0; }
+.pedestrian.hold .ped-body { animation-play-state: paused; }
+#sprite.wait-light::after {
+  content: "赤";
+  position: absolute; top: -6px; right: -4px;
+  background: #e15b5b; color: white; border-radius: 999px;
+  font-size: 11px; padding: 1px 5px;
+}
 .snowflake { display: none; position: absolute; top: -8px; width: 7px; height: 7px; border-radius: 50%; background: #f4f8ff; box-shadow: 0 0 4px #fff; opacity: 0.9; animation: rain-fall 9s linear infinite; }
 #map.snowing ~ .atmosphere .snowflake, #map.snowing .snowflake { display: block; }
 .pin-cat svg { width: 14px; height: 14px; }
@@ -644,6 +659,11 @@ button { cursor: pointer; }
   #select { padding-top: 16px; }
   .bubble { max-width: calc(100% - 28px); }
   .bubble .ja { font-size: 16px; word-break: keep-all; }
+}
+@media (max-width: 400px) {
+  .maplibregl-ctrl-top-right { top: 214px; }
+  .compass { top: 168px; max-width: calc(100% - 64px); }
+  .toast { top: 296px; }
 }
 @media (max-width: 899px), (pointer: coarse) {
   .dpad, .hurry { display: grid; }

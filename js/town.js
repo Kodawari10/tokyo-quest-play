@@ -341,9 +341,19 @@ function placeOnSidewalk(p) {
     hop += 1;
   }
   if (overBuilding(lat, lng)) {
-    p.el.style.display = "none";
-    return;
+    const found = nearestClearSidewalk(p);
+    if (found) {
+      p.center = found.line;
+      p.sideSign = found.side;
+      p.coords = offsetPolyline(found.line, found.side);
+      p.onOffset = true;
+      p.total = lineMeters(p.coords);
+      p.along = Math.min(Math.max(0.8, found.sample.along), Math.max(0.8, p.total - 0.8));
+      lng = found.sample.lng;
+      lat = found.sample.lat;
+    }
   }
+  p.el.style.display = "";
   p.lng = lng;
   p.lat = lat;
   p.marker.setLngLat([lng, lat]);
@@ -366,6 +376,61 @@ function turnCorner(p) {
   p.total = lineMeters(p.coords);
   if (sameCorner(next[0], end)) { p.along = 1.2; p.dir = 1; }
   else { p.along = Math.max(1, p.total - 1.2); p.dir = -1; }
+}
+
+function sidewalkSample(line, along, sideM) {
+  const total = lineMeters(line);
+  along = Math.min(Math.max(0.8, along), Math.max(0.8, total - 0.8));
+  const base = walkPoint(line, along);
+  return {
+    lat: base.lat + (base.sideN * sideM) / M_LAT,
+    lng: base.lng + (base.sideE * sideM) / mLng(base.lat),
+    along: along
+  };
+}
+
+function nearestClearSidewalk(p) {
+  const origin = { lat: p.lat || here().lat, lng: p.lng || here().lng };
+  const lines = [];
+  if (p.center) lines.push(p.center);
+  roadCache.forEach((line) => {
+    if (line === p.center) return;
+    if (closestAlong(line, origin).d < 80) lines.push(line);
+  });
+  lines.sort((a, b) => closestAlong(a, origin).d - closestAlong(b, origin).d);
+  const sides = [p.sideSign || 14, -(p.sideSign || 14), 24, -24];
+  const shifts = [0, 12, -12, 24, -24];
+  for (let li = 0; li < Math.min(lines.length, 5); li++) {
+    const line = lines[li];
+    const hint = closestAlong(line, origin).along;
+    for (let s = 0; s < sides.length; s++) {
+      for (let k = 0; k < shifts.length; k++) {
+        const sample = sidewalkSample(line, hint + shifts[k], sides[s]);
+        if (!overBuilding(sample.lat, sample.lng)) return { line: line, side: sides[s], sample: sample };
+      }
+    }
+  }
+  return null;
+}
+
+function signalPhase() {
+  if (state && state.signalPick) return state.signalPick;
+  return (Math.floor(performance.now() / 1000) % 14) < 8 ? "go" : "wait";
+}
+
+function crossingHere() {
+  const item = furnMarkers.find((m) => m.el.classList.contains("crossing") && m.el.style.display !== "none");
+  if (!item) return null;
+  const ll = item.marker.getLngLat();
+  const phase = signalPhase();
+  item.el.classList.toggle("red", phase === "wait");
+  item.el.classList.toggle("go", phase === "go");
+  return { lat: ll.lat, lng: ll.lng, phase: phase };
+}
+
+function crowdVanished() {
+  const cap = crowdCap();
+  return crowd.filter((p, i) => i < cap && p.coords && p.el.style.display === "none").length;
 }
 
 function crowdInside() {
@@ -414,8 +479,13 @@ function stepCrowd() {
     if (!p.coords) {
       if (!assignSidewalk(p, i)) return;
     }
-    p.along += p.dir * p.speed * dt * 3.2;
-    if (p.along >= p.total - 0.5 || p.along <= 0.5) turnCorner(p);
+    const cross = crossingHere();
+    const held = !!(cross && cross.phase === "wait" && p.lat && dist(p, cross) < 18);
+    p.el.classList.toggle("hold", held);
+    if (!held) {
+      p.along += p.dir * p.speed * dt * 3.2;
+      if (p.along >= p.total - 0.5 || p.along <= 0.5) turnCorner(p);
+    }
     placeOnSidewalk(p);
     if (dist(h, p) > 85) assignSidewalk(p, i);
   });
@@ -429,7 +499,7 @@ function furnSvg(kind) {
   if (kind === "plant") return `<svg viewBox="0 0 24 28"><rect x="7" y="16" width="10" height="8" rx="2" fill="#c45c4a"/><ellipse cx="12" cy="12" rx="6" ry="5" fill="#8ed4a8"/><ellipse cx="8" cy="10" rx="3" ry="4" fill="#6fbf90"/></svg>`;
   if (kind === "noren") return `<svg viewBox="0 0 32 28"><rect x="4" y="4" width="24" height="4" fill="#8a5a4a"/><path d="M4 8 h8 v14 q-4 3 -8 0z" fill="#f28aaa"/><path d="M12 8 h8 v16 q-4 3 -8 0z" fill="#f4b7c8"/><path d="M20 8 h8 v12 q-4 3 -8 0z" fill="#f28aaa"/></svg>`;
   if (kind === "chochin") return `<svg viewBox="0 0 20 32"><line x1="10" y1="2" x2="10" y2="8" stroke="#8a5a4a"/><rect x="4" y="8" width="12" height="16" rx="6" fill="#e15b5b"/><rect x="7" y="13" width="6" height="6" rx="2" fill="#ffe7ae"/></svg>`;
-  if (kind === "crossing") return `<svg viewBox="0 0 36 28"><rect x="4" y="4" width="4" height="20" fill="#e15b5b"/><rect x="4" y="4" width="20" height="4" fill="#e15b5b"/><rect x="16" y="10" width="14" height="3" fill="#fff"/><rect x="16" y="16" width="14" height="3" fill="#fff"/></svg>`;
+  if (kind === "crossing") return `<svg viewBox="0 0 44 36"><rect x="2" y="6" width="5" height="22" fill="#e15b5b"/><rect x="2" y="6" width="22" height="4" fill="#e15b5b"/><rect x="14" y="14" width="16" height="3" fill="#fff"/><rect x="14" y="20" width="16" height="3" fill="#fff"/><rect class="signal-box" x="30" y="2" width="12" height="22" rx="2" fill="#2a2438"/><circle class="sig-red" cx="36" cy="9" r="3.2" fill="#5c3038"/><circle class="sig-go" cx="36" cy="17" r="3.2" fill="#2a4038"/></svg>`;
   if (kind === "sumida") return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#2a3148" stroke="#ffe08a"/><circle cx="12" cy="8" r="2" fill="#ff8fb3"/><circle cx="8" cy="13" r="1.4" fill="#9ad7ff"/><circle cx="15" cy="14" r="1.6" fill="#ffe08a"/></svg>`;
   if (kind === "shibuya") return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#f7c3d4" stroke="#e07a96"/><path d="M12 7 l1.2 3 h3 l-2.4 1.8.9 3 L12 13.2 9.3 14.8 l.9-3 L7.8 10 h3z" fill="#fff"/></svg>`;
   if (kind === "taito") return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#f7e7ef" stroke="#e07a96"/><circle cx="8" cy="9" r="2" fill="#f4b7c8"/><circle cx="14" cy="8" r="1.6" fill="#f28aaa"/><circle cx="12" cy="14" r="2.2" fill="#fff"/></svg>`;
@@ -550,17 +620,130 @@ function syncLights() {
 let imoMarker = null;
 let imoT = 0;
 let imoSong = 0;
+// Meiji-dori, sampled from OpenStreetMap ways. The truck rides this line instead of hopping across blocks.
 const IMO_LOOP = [
-  [35.6595, 139.7010],
-  [35.6540, 139.7058],
-  [35.6467, 139.7101],
-  [35.6442, 139.7035],
-  [35.6441, 139.6990],
-  [35.6508, 139.6958],
-  [35.6568, 139.6984]
+  [35.663520, 139.702203],
+  [35.662656, 139.702241],
+  [35.662039, 139.702281],
+  [35.661704, 139.702304],
+  [35.661017, 139.702340],
+  [35.660395, 139.702364],
+  [35.659883, 139.702398],
+  [35.659558, 139.702472],
+  [35.658816, 139.702813],
+  [35.658260, 139.703077],
+  [35.657981, 139.703285],
+  [35.657583, 139.703756],
+  [35.657158, 139.704313],
+  [35.656866, 139.704701],
+  [35.656490, 139.705157],
+  [35.656265, 139.705450],
+  [35.655846, 139.706003],
+  [35.655486, 139.706382],
+  [35.655183, 139.706733],
+  [35.654916, 139.706986],
+  [35.654615, 139.707245],
+  [35.654388, 139.707476],
+  [35.654173, 139.707772],
+  [35.653872, 139.708226],
+  [35.653588, 139.708529],
+  [35.653291, 139.708743],
+  [35.652997, 139.708884],
+  [35.652651, 139.708970],
+  [35.652233, 139.709011],
+  [35.651868, 139.709035],
+  [35.651550, 139.709069],
+  [35.651274, 139.709171],
+  [35.650918, 139.709373],
+  [35.650561, 139.709631],
+  [35.650280, 139.709921],
+  [35.649984, 139.710258],
+  [35.649000, 139.711334],
+  [35.648841, 139.711651],
+  [35.648759, 139.711992],
+  [35.648615, 139.712598],
+  [35.648478, 139.713305],
+  [35.648389, 139.713966],
+  [35.648354, 139.714328],
+  [35.648350, 139.714711],
+  [35.648376, 139.715126],
+  [35.648537, 139.716076],
+  [35.648737, 139.717335],
+  [35.648512, 139.716390],
+  [35.648297, 139.715135],
+  [35.648253, 139.714716],
+  [35.648255, 139.714330],
+  [35.648287, 139.713973],
+  [35.648378, 139.713263],
+  [35.648483, 139.712725],
+  [35.648708, 139.711814],
+  [35.648797, 139.711474],
+  [35.649878, 139.710240],
+  [35.650228, 139.709847],
+  [35.650521, 139.709550],
+  [35.650875, 139.709290],
+  [35.651244, 139.709074],
+  [35.651533, 139.708975],
+  [35.651863, 139.708936],
+  [35.652182, 139.708909],
+  [35.652653, 139.708863],
+  [35.652972, 139.708787],
+  [35.653328, 139.708605],
+  [35.653636, 139.708359],
+  [35.653963, 139.707949],
+  [35.654351, 139.707379],
+  [35.654822, 139.706948],
+  [35.655060, 139.706734],
+  [35.655352, 139.706405],
+  [35.655714, 139.706033],
+  [35.656129, 139.705496],
+  [35.656430, 139.705104],
+  [35.656748, 139.704558],
+  [35.656995, 139.704228],
+  [35.657826, 139.703298],
+  [35.658119, 139.703034],
+  [35.658855, 139.702670],
+  [35.659337, 139.702449],
+  [35.659664, 139.702338],
+  [35.660749, 139.702241],
+  [35.661270, 139.702219],
+  [35.661745, 139.702199],
+  [35.662042, 139.702183],
+  [35.663523, 139.702106],
+  [35.663896, 139.702131],
+  [35.664240, 139.702260],
+  [35.664135, 139.702333],
+  [35.663805, 139.702220],
+  [35.663520, 139.702203]
 ];
 let imoPos = null;
+let imoMeters = 0;
+let imoCum = null;
 function imoHere() { return imoPos; }
+function imoRouteCount() { return IMO_LOOP.length; }
+function imoLengths() {
+  if (imoCum) return imoCum;
+  const cum = [0];
+  for (let i = 1; i < IMO_LOOP.length; i++) {
+    const a = IMO_LOOP[i - 1];
+    const b = IMO_LOOP[i];
+    cum.push(cum[i - 1] + Math.hypot((b[0] - a[0]) * M_LAT, (b[1] - a[1]) * mLng(a[0])));
+  }
+  imoCum = cum;
+  return cum;
+}
+function imoPointAt(meters) {
+  const cum = imoLengths();
+  const total = cum[cum.length - 1] || 1;
+  let m = ((meters % total) + total) % total;
+  let i = 1;
+  while (i < cum.length && cum[i] < m) i += 1;
+  const a = IMO_LOOP[i - 1];
+  const b = IMO_LOOP[i % IMO_LOOP.length];
+  const span = (cum[i] - cum[i - 1]) || 1;
+  const f = (m - cum[i - 1]) / span;
+  return { lat: a[0] + (b[0] - a[0]) * f, lng: a[1] + (b[1] - a[1]) * f };
+}
 
 function syncImo() {
   const season = seasonId();
@@ -576,20 +759,16 @@ function syncImo() {
     imoMarker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(IMO_LOOP[0].slice().reverse()).addTo(map);
   }
   imoMarker.getElement().style.display = "";
-  imoT = (imoT + 0.00045) % IMO_LOOP.length;
-  const i = Math.floor(imoT);
-  const f = imoT - i;
-  const a = IMO_LOOP[i];
-  const b = IMO_LOOP[(i + 1) % IMO_LOOP.length];
-  const lat = a[0] + (b[0] - a[0]) * f;
-  const lng = a[1] + (b[1] - a[1]) * f;
-  imoPos = { lat: lat, lng: lng };
-  imoMarker.setLngLat([lng, lat]);
-  if (dist(here(), { lat: lat, lng: lng }) < 160 && performance.now() - imoSong > 5000 && typeof tone === "function" && typeof audio === "function") {
+  imoMeters += 4.2 * 0.016;
+  const at = imoPointAt(imoMeters);
+  imoPos = at;
+  imoMarker.setLngLat([at.lng, at.lat]);
+  if (dist(here(), at) < 180 && performance.now() - imoSong > 9000 && typeof tone === "function" && typeof audio === "function") {
     imoSong = performance.now();
     try {
       const ctx = audio();
-      if (ctx && !state.muted) [392, 440, 494, 392].forEach((note, n) => tone(ctx, note, ctx.currentTime + n * 0.18, 0.16, 0.03));
+      const call = [392, 440, 494, 440, 392, 349, 330, 349, 392, 440, 494, 523, 494, 440, 392];
+      if (ctx && !state.muted) call.forEach((note, n) => tone(ctx, note, ctx.currentTime + n * 0.17, 0.15, 0.028));
     } catch (err) { /* no audio */ }
   }
 }

@@ -149,9 +149,17 @@ const STORIES = [
       { label: "Leave the tea on his counter", reply: "He drinks it facing the street.", yen: 20 },
       { label: "Tell him the machine was sold out", reply: "He laughs. The taiyaki was enough.", yen: 10 }
     ]},
-    { on: "records", text: "Aoi passed along that you survived the iron.", choices: [
-      { label: "Go back for one more", reply: "The ending is a second fish, on the house, still too hot.", flag: "ending-second", toy: { id: "oji-paper", name: "Taiyaki paper", nameJa: "たい焼きの紙" }, yen: 30 },
-      { label: "Send him your thanks", reply: "The ending is a wave from the iron, and no second fish.", flag: "ending-wave", toy: { id: "oji-paper", name: "Taiyaki paper", nameJa: "たい焼きの紙" }, yen: 10 }
+    { on: "records", text: "He says the iron is loud. Kagurazaka has a stone step that is not.", choices: [
+      { label: "Ask where", reply: "Hyogo Yokocho. The lane is barely wider than his iron.", flag: "asked", yen: 10 },
+      { label: "Say you already know a quiet street", reply: "He nods. Then he tells you anyway.", flag: "knew", yen: 10 }
+    ]},
+    { on: "hyogo", text: "You tell him the stones were damp and the lane was empty.", choices: [
+      { label: "The steps were steep", reply: "He says that is how you know you are off the main street.", yen: 20 },
+      { label: "Someone was practicing a shamisen", reply: "He closes his eyes for the length of one phrase.", flag: "shamisen", yen: 20 }
+    ]},
+    { on: "taiyaki-oji", text: "The iron is free. He asks what the afternoon should be.", choices: [
+      { label: "One more fish, on the house", reply: "The ending is a second fish, still too hot, and the paper warm in your hand.", flag: "ending-second", toy: { id: "oji-paper", name: "Taiyaki paper", nameJa: "たい焼きの紙" }, yen: 30 },
+      { label: "Just say thank you", reply: "The ending is a wave from the iron, and no second fish.", flag: "ending-wave", toy: { id: "oji-paper", name: "Taiyaki paper", nameJa: "たい焼きの紙" }, yen: 10 }
     ]}
   ]}
 ];
