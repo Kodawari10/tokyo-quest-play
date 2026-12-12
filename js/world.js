@@ -605,11 +605,84 @@ const MISSIONS = [
   {
     id: "hatsumode", secret: false, season: "fuyu", glyph: "torii", area: "Harajuku", areaJa: "明治神宮",
     title: "First shrine visit", titleJa: "初詣",
-    blurb: "Meiji Jingu on the first days of the year.",
-    verb: "Bow", verbJa: "参る", kind: "confirm",
+    when: { month: 1, from: 1, to: 3 },
+    blurb: "Meiji Jingu on the first three days of the year. Draw an omikuji.",
+    verb: "Bow", verbJa: "参る", kind: "fortune",
     prompt: "The crowd is a river. The wish is small.",
     promptJa: "人の川", button: "Make the wish", buttonJa: "願う",
     reward: "You bow with everyone else. The year agrees to start."
+  },
+  {
+    id: "menchi", secret: false, glyph: "bowl", area: "Yanaka", areaJa: "谷中",
+    title: "Menchi on the steps", titleJa: "メンチカツ",
+    blurb: "Niku no Sato on Yanaka Ginza. A menchi-katsu, then a tiny treat for the cats on the steps.",
+    verb: "Buy", verbJa: "買う", kind: "choice",
+    prompt: "The croquette is too hot to hold. A calico is already waiting on the step.",
+    promptJa: "石段の猫",
+    choices: [
+      { id: "eat", label: "自分で食べる", sub: "Eat it", line: "Crisp, then gone. You leave a dried fish for the cat." },
+      { id: "share", label: "猫に小魚", sub: "Fish treat", line: "You eat the menchi. The cat gets the fish, not the fry." }
+    ]
+  },
+  {
+    id: "senbei", secret: false, glyph: "bag", area: "Yanaka", areaJa: "谷中",
+    title: "Senbei shop", titleJa: "菊見せんべい",
+    blurb: "Kikumi Senbei, a small rice-cracker shop near the cemetery.",
+    verb: "Choose", verbJa: "選ぶ", kind: "choice",
+    prompt: "The iron is the size of a plate. She asks sweet or salty.",
+    promptJa: "甘い、しょっぱい",
+    choices: [
+      { id: "salty", label: "しょうゆ", sub: "Soy", line: "Salty, and still warm." },
+      { id: "sweet", label: "ざらめ", sub: "Sugar", line: "The sugar sticks to your sleeve." }
+    ]
+  },
+  {
+    id: "reien", secret: true, glyph: "torii", area: "Yanaka", areaJa: "谷中",
+    title: "Cemetery path", titleJa: "谷中霊園",
+    blurb: "The lane by the Yanaka cemetery office. Quiet, even when the shopping street is not.",
+    verb: "Walk", verbJa: "歩く", kind: "confirm",
+    prompt: "The path is lined with trees. Voices from the shotengai fade.",
+    promptJa: "木の下", button: "Walk a little way", buttonJa: "少し",
+    reward: "A cat is asleep on a stone. You leave it there.",
+    tipTitle: "Local tip",
+    tip: "Yanaka Cemetery's office is way/1028597451. The paths between the graves are for walking quietly. This stop is the lane by that office, not a tour of the graves."
+  },
+  {
+    id: "omisoka", secret: false, glyph: "bowl", area: "Kagurazaka", areaJa: "神楽坂",
+    title: "Year-end soba", titleJa: "年越しそば",
+    when: { month: 12, from: 31, to: 31 },
+    blurb: "Toshikoshi soba on the last evening of the year.",
+    verb: "Slurp", verbJa: "すする", kind: "choice",
+    prompt: "The year is almost over. The noodles are long on purpose.",
+    promptJa: "長い麺",
+    choices: [
+      { id: "plain", label: "かけ", sub: "Plain", line: "Hot broth, and the year feels shorter." },
+      { id: "tempura", label: "天ぷら", sub: "Tempura", line: "One shrimp, and you stay a little longer." }
+    ]
+  },
+  {
+    id: "joya", secret: false, glyph: "torii", area: "Asakusa", areaJa: "浅草",
+    title: "New Year bell", titleJa: "除夜の鐘",
+    when: { month: 12, from: 31, to: 31 },
+    blurb: "Joya no kane at Senso-ji, the last night of the year.",
+    verb: "Listen", verbJa: "聴く", kind: "confirm",
+    prompt: "The bell is slower than the crowd.",
+    promptJa: "鐘", button: "Count a few", buttonJa: "数える",
+    reward: "You lose count in a friendly way. The year turns anyway."
+  },
+  {
+    id: "yukidaruma", secret: false, season: "fuyu", glyph: "tree", area: "Yoyogi", areaJa: "代々木",
+    title: "Little snowman", titleJa: "雪だるま",
+    blurb: "On a snow day in Yoyogi Park, roll three balls and lend the snowman your scarf.",
+    verb: "Roll", verbJa: "ころがす", kind: "ritual",
+    prompt: "The snow is light. It still stacks.",
+    promptJa: "雪を積む",
+    steps: [
+      { label: "大", sub: "Big ball" },
+      { label: "中", sub: "Middle" },
+      { label: "頭", sub: "Head" }
+    ],
+    reward: "A yukidaruma the size of a stool. You take the scarf back when you leave."
   },
   {
     id: "oden", secret: true, season: "fuyu", glyph: "bowl", area: "Shinjuku", areaJa: "新宿",
@@ -656,7 +729,7 @@ const MISSIONS = [
       { label: "流す", sub: "Rinse" },
       { label: "つかる", sub: "Soak" }
     ],
-    reward: "The tiles are warm. A tenugui is yours.",
+    reward: "The tiles are warm. Coffee milk after, and your feet come back.",
     tipTitle: "Local tip",
     tip: "Asahi-yu sits in the lanes below Yanaka Ginza. Scrub at the stools, rinse, then share the water. The noren means the bath is open."
   },
@@ -825,6 +898,12 @@ const EXTRA_PLACES = [
   { id: "marunouchi", mission: "marunouchi", name: "Tokyo Station lights", nameJa: "東京駅の灯り", areaJa: "丸の内", lat: 35.68146, lng: 139.76657, osm: "way/1359348116", radius: 55 },
   { id: "roppongi", mission: "roppongi", name: "Roppongi Hills", nameJa: "六本木ヒルズ", areaJa: "六本木", lat: 35.66022, lng: 139.73005, osm: "way/568436245", radius: 55 },
   { id: "hatsumode", mission: "hatsumode", name: "Meiji Jingu hatsumode", nameJa: "明治神宮の初詣", areaJa: "原宿", lat: 35.67505, lng: 139.69948, osm: "way/469908925", radius: 65 },
+  { id: "niku-sato", mission: "menchi", name: "Niku no Sato", nameJa: "肉のサトー", areaJa: "谷中", lat: 35.7277355, lng: 139.7653141, osm: "node/2034371465", radius: 32 },
+  { id: "kikumi", mission: "senbei", name: "Kikumi Senbei", nameJa: "菊見せんべい", areaJa: "谷中", lat: 35.7247485, lng: 139.7639701, osm: "node/5514936901", radius: 32 },
+  { id: "yanaka-reien", mission: "reien", name: "Yanaka Cemetery office", nameJa: "谷中霊園", areaJa: "谷中", lat: 35.724001, lng: 139.7701546, osm: "way/1028597451", radius: 40 },
+  { id: "toshikoshi", mission: "omisoka", name: "Komoro Soba year-end", nameJa: "小諸そばの年越し", areaJa: "神楽坂", lat: 35.7038522, lng: 139.7358806, osm: "node/1075317938", radius: 34 },
+  { id: "joya-kane", mission: "joya", name: "Senso-ji bell", nameJa: "浅草寺の鐘", areaJa: "浅草", lat: 35.714736, lng: 139.79675, osm: "way/91008673", radius: 55 },
+  { id: "yuki-park", mission: "yukidaruma", name: "Yoyogi snowman", nameJa: "代々木の雪だるま", areaJa: "代々木", lat: 35.6668, lng: 139.7004, osm: "way/1029462259", radius: 50 },
   { id: "oden", mission: "oden", name: "Shinjuku oden", nameJa: "新宿のおでん", areaJa: "新宿", lat: 35.6902, lng: 139.6994, osm: "node/6283384525", radius: 40 },
   { id: "mochi-yanaka", mission: "mochi", name: "Yanaka mochi house", nameJa: "谷中の餅つき", areaJa: "谷中", lat: 35.72815, lng: 139.76655, osm: "node/8691137817", radius: 42 },
   { id: "kotatsu-yanaka", mission: "kotatsu", name: "Yanaka kotatsu", nameJa: "谷中のこたつ", areaJa: "谷中", lat: 35.72815, lng: 139.76655, osm: "node/8691137817", radius: 42 },

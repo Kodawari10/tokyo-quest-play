@@ -657,6 +657,55 @@ const SCENE_BUILDERS = {
       ${hero(520, 480, 0.9)}
       ${sign("冬の市")}`);
   },
+  menchi() {
+    return stage("menchi", "#fff1df", "#f7c3d4", `
+      ${dressRoof(60, 40, 200, "#c45c4a")}
+      <ellipse cx="200" cy="230" rx="36" ry="14" fill="#e07a4a"/>
+      <circle cx="430" cy="250" r="16" fill="#f4b7c8"/>
+      <circle cx="424" cy="248" r="1.4" fill="#5c4652"/>
+      <circle cx="436" cy="248" r="1.4" fill="#5c4652"/>
+      ${hero(640, 500, 0.9)}
+      ${sign("サトー")}`);
+  },
+  senbei() {
+    return stage("senbei", "#fff6ea", "#e7c48a", `
+      <circle cx="220" cy="200" r="48" fill="#e7c48a" stroke="#c4a35a" stroke-width="6"/>
+      <circle cx="300" cy="230" r="28" fill="#f0d7a0"/>
+      ${hero(640, 500, 0.9)}
+      ${sign("菊見")}`);
+  },
+  reien() {
+    return stage("reien", "#e7f0d8", "#c4b8a8", `
+      <rect x="80" y="160" width="70" height="120" fill="#8a7068"/>
+      <rect x="200" y="140" width="50" height="150" fill="#6a5848"/>
+      <circle cx="420" cy="280" r="14" fill="#f4b7c8"/>
+      ${hero(620, 500, 0.85)}
+      ${sign("霊園")}`);
+  },
+  omisoka() {
+    return stage("omisoka", "#1e2744", "#f7efe4", `
+      <rect x="120" y="180" width="200" height="16" fill="#8a5a4a"/>
+      <ellipse cx="200" cy="230" rx="40" ry="12" fill="#f7efe4"/>
+      ${hero(560, 480, 0.9)}
+      ${sign("そば")}`);
+  },
+  joya() {
+    return stage("joya", "#1a2038", "#ffe08a", `
+      <rect x="160" y="80" width="40" height="180" fill="#6a5848"/>
+      <ellipse cx="180" cy="90" rx="36" ry="16" fill="#c4a35a"/>
+      ${hero(520, 480, 0.85)}
+      ${sign("鐘")}`);
+  },
+  yukidaruma() {
+    return stage("yukidaruma", "#e7f2ff", "#fff", `
+      <circle cx="280" cy="250" r="46" fill="#fff"/>
+      <circle cx="280" cy="180" r="30" fill="#fff"/>
+      <circle cx="270" cy="174" r="3" fill="#5c4652"/>
+      <circle cx="290" cy="174" r="3" fill="#5c4652"/>
+      <rect x="250" y="188" width="60" height="8" fill="#e15b5b"/>
+      ${hero(560, 480, 0.85)}
+      ${sign("雪")}`);
+  },
   hyogo() {
     return stage("hyogo", "#d7e4d4", "#c4b8a8", `
       <rect x="70" y="80" width="90" height="280" fill="#8a7068"/>

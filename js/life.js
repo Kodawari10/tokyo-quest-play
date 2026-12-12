@@ -161,6 +161,24 @@ const STORIES = [
       { label: "One more fish, on the house", reply: "The ending is a second fish, still too hot, and the paper warm in your hand.", flag: "ending-second", toy: { id: "oji-paper", name: "Taiyaki paper", nameJa: "たい焼きの紙" }, yen: 30 },
       { label: "Just say thank you", reply: "The ending is a wave from the iron, and no second fish.", flag: "ending-wave", toy: { id: "oji-paper", name: "Taiyaki paper", nameJa: "たい焼きの紙" }, yen: 10 }
     ]}
+  ]},
+  { id: "kiku", name: "Kiku", nameJa: "きくばあ", role: "Senbei", chapters: [
+    { on: "senbei", text: "She watches which cracker you pick. Salty is her own.", choices: [
+      { label: "Soy, like yours", reply: "She nods. That is the one she keeps for regulars.", flag: "salty", yen: 10 },
+      { label: "Sugar, today", reply: "She says the young ones start there. She wraps it anyway.", flag: "sweet", yen: 10 }
+    ]},
+    { on: "menchi", text: "She heard you bought menchi and left a fish for the cat.", choices: [
+      { label: "The cat was already waiting", reply: "She says the steps have always had a cat.", yen: 15 },
+      { label: "The menchi was too hot", reply: "She laughs and tells you to blow on it.", yen: 10 }
+    ]},
+    { on: "reien", text: "The cemetery path is her walk home. She asks if you went quietly.", choices: [
+      { label: "I left the sleeping cat", reply: "She says that is the whole of the manners.", yen: 20 },
+      { label: "I only went a little way", reply: "She says a little way is enough.", yen: 10 }
+    ]},
+    { on: "senbei", text: "The iron is cooling. She asks how you want to leave.", choices: [
+      { label: "Stay for tea", reply: "The ending is tea in a thick cup, and one more cracker she will not let you pay for.", flag: "ending-tea", toy: { id: "senbei-bag", name: "Senbei bag", nameJa: "せんべいの袋" }, yen: 20 },
+      { label: "Take a bag home", reply: "The ending is a warm bag, and her wave from the doorway.", flag: "ending-bag", toy: { id: "senbei-bag", name: "Senbei bag", nameJa: "せんべいの袋" }, yen: 30 }
+    ]}
   ]}
 ];
 const LOCALS = STORIES;

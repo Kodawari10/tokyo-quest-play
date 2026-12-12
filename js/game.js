@@ -141,7 +141,10 @@ const state = {
   seasonPick: "",
   rally: [],
   moodDate: "",
-  datePick: ""
+  datePick: "",
+  snow: false,
+  energy: 3,
+  energySpent: 0
 };
 
 let map, player, poiMarkers = [], lanternMarkers = [], landmarkMarkers = [], audioCtx, locMap, musicTimer, timingFrame, rhythmTimer, performerFrame, rainGain;
@@ -254,7 +257,10 @@ function save() {
     seasonPick: state.seasonPick || "",
     rally: state.rally || [],
     moodDate: state.moodDate || "",
-    datePick: state.datePick || ""
+    datePick: state.datePick || "",
+    snow: !!state.snow,
+    energy: state.energy == null ? 3 : state.energy,
+    energySpent: state.energySpent || 0
   };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* ignore quota */ }
   movedSinceSave = false;
@@ -523,6 +529,7 @@ function step(dt) {
   walkEase = moving ? Math.min(1, walkEase + dt * 2.4) : Math.max(0, walkEase - dt * 3.2);
   if (moving) {
     let speed = ((state.hurry || state.keys.hurry) ? HURRY : WALK) * Math.max(0.15, walkEase);
+    if ((state.energy ?? 3) <= 0) speed *= 0.7;
     if (state.charm === "kotsu" && (state.hurry || state.keys.hurry)) speed = 36;
     state.lat += (vy * speed * dt) / M_LAT;
     state.lng += (vx * speed * dt) / mLng(state.lat);
@@ -530,6 +537,11 @@ function step(dt) {
     if (Math.abs(vx) > 0.25) state.facing = vx > 0 ? 1 : -1;
     if (!state.userPanned) map.jumpTo({ center: [state.lng, state.lat] });
     state.walked += speed * dt;
+    const spent = Math.floor(state.walked / 450);
+    if (spent > (state.energySpent || 0)) {
+      state.energy = Math.max(0, (state.energy ?? 3) - (spent - (state.energySpent || 0)));
+      state.energySpent = spent;
+    }
     if (state.walked > 280) maybeEncounter();
     scheduleSave();
   }
@@ -657,7 +669,8 @@ function renderHud() {
   const pocket = document.getElementById("pocket");
   const fest = typeof festivalNow === "function" ? festivalNow() : null;
   const festLabel = fest ? " · " + festivalSpec().nameJa + (fest.done ? " まつり" : " " + fest.progress + "/3") : "";
-  if (pocket) pocket.textContent = "¥" + state.yen + " · " + clockLabel() + " · " + (SEASON_LABEL[seasonId()] || "") + festLabel;
+  const hearts = "♥".repeat(state.energy ?? 3) + "♡".repeat(Math.max(0, 3 - (state.energy ?? 3)));
+  if (pocket) pocket.textContent = "¥" + state.yen + " · " + clockLabel() + " · " + hearts + festLabel;
   const hanabiBtn = document.getElementById("btn-hanabi");
   if (hanabiBtn) {
     const nearRiver = dist(here(), { lat: 35.714, lng: 139.8018 }) < 1600;
@@ -821,7 +834,7 @@ function applySky() {
   el.classList.toggle("evening", evening);
   el.classList.toggle("night", night);
   el.classList.toggle("rainy", !!state.rain);
-  el.classList.toggle("snowing", night && (seasonId() === "fuyu" || seasonId() === "momiji"));
+  el.classList.toggle("snowing", !!state.snow || (night && (seasonId() === "fuyu" || seasonId() === "momiji")));
   ["dawn", "noon", "gold", "dusk", "night"].forEach((name) => el.classList.toggle("sky-" + name, name === sky));
   const season = seasonId();
   ["sakura", "natsu", "momiji", "fuyu"].forEach((s) => {
@@ -829,10 +842,10 @@ function applySky() {
     document.body.classList.toggle("season-" + s, s === season);
   });
   const wash = {
-    "dawn-wash": sky === "dawn" ? 0.1 : 0,
-    "gold-wash": sky === "gold" ? 0.08 : 0,
-    "dusk-wash": sky === "dusk" ? 0.1 : 0,
-    "night-wash": sky === "night" ? 0.2 : 0
+    "dawn-wash": sky === "dawn" ? 0.06 : 0,
+    "gold-wash": sky === "gold" ? 0.05 : 0,
+    "dusk-wash": sky === "dusk" ? 0.06 : 0,
+    "night-wash": sky === "night" ? 0.12 : 0
   };
   Object.keys(wash).forEach((id) => {
     if (map && map.getLayer(id)) map.setPaintProperty(id, "fill-opacity", wash[id]);
@@ -1252,17 +1265,21 @@ const PLUSHES = [
   { id: "bird-plush", nameJa: "ことりぬい", color: "#7eb6d4" }
 ];
 let clawX = 18;
+let clawSwing = 0;
 let clawBusy = false;
+let clawFrame = 0;
 let puriMarks = ["heart"];
 
 function puriMarkup() {
   const face = characterSvg(state.characterId) || "";
-  const marks = { heart: "♥", sakura: "桜", cat: "猫" };
+  const marks = { heart: "♥", sakura: "桜", cat: "猫", yuki: "雪", mikan: "柑" };
+  const winter = puriMarks.indexOf("yuki") >= 0 || puriMarks.indexOf("mikan") >= 0;
   const bits = puriMarks.map((id, i) => `<text x="${40 + i * 70}" y="36" font-size="22" fill="#e07a96">${marks[id] || ""}</text>`).join("");
   const inner = face.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
   return `<svg viewBox="0 0 320 210" xmlns="http://www.w3.org/2000/svg">
-    <rect width="320" height="210" rx="16" fill="#fff6ea"/>
-    <rect x="8" y="8" width="304" height="194" rx="14" fill="none" stroke="#f4b7c8" stroke-width="6"/>
+    <rect width="320" height="210" rx="16" fill="${winter ? "#e7f2ff" : "#fff6ea"}"/>
+    <rect x="8" y="8" width="304" height="194" rx="14" fill="none" stroke="${winter ? "#9ad7ff" : "#f4b7c8"}" stroke-width="6"/>
+    ${winter ? `<circle cx="46" cy="70" r="3" fill="#fff"/><circle cx="270" cy="58" r="2.4" fill="#fff"/><circle cx="250" cy="96" r="2" fill="#fff"/>` : ""}
     <rect x="18" y="18" width="284" height="174" rx="12" fill="none" stroke="#ffe08a" stroke-width="3" stroke-dasharray="6 4"/>
     ${bits}
     <g transform="translate(28,40) scale(0.72)">${inner}</g>
@@ -1292,24 +1309,42 @@ function renderArcade() {
   if (frame) frame.innerHTML = puriMarkup();
 }
 
+function paintClaw() {
+  const claw = document.getElementById("ufo-claw");
+  if (!claw) return;
+  const aim = clawBusy ? clawX : clawX + clawSwing;
+  claw.style.left = aim + "%";
+  claw.style.transform = "rotate(" + (clawSwing * 0.7) + "deg)";
+}
+
+function swingClaw(now) {
+  const root = document.getElementById("arcade");
+  if (!root || root.hidden) { clawFrame = 0; return; }
+  if (!clawBusy) clawSwing = Math.sin(now / 380) * 7;
+  paintClaw();
+  clawFrame = requestAnimationFrame(swingClaw);
+}
+
 function openArcade() {
   closeCard();
   state.busy = true;
   const root = document.getElementById("arcade");
   if (root) root.hidden = false;
   renderArcade();
+  if (!clawFrame) clawFrame = requestAnimationFrame(swingClaw);
 }
 
 function closeArcade() {
   const root = document.getElementById("arcade");
   if (root) root.hidden = true;
   state.busy = false;
+  if (clawFrame) cancelAnimationFrame(clawFrame);
+  clawFrame = 0;
 }
 
 function moveClaw(dir) {
   clawX = Math.max(8, Math.min(92, clawX + dir * 8));
-  const claw = document.getElementById("ufo-claw");
-  if (claw) claw.style.left = clawX + "%";
+  paintClaw();
 }
 
 function dropClaw() {
@@ -1318,18 +1353,20 @@ function dropClaw() {
   state.yen -= 100;
   renderHud();
   clawBusy = true;
+  const aim = clawX + clawSwing;
   const claw = document.getElementById("ufo-claw");
   if (claw) {
+    claw.style.left = aim + "%";
     claw.classList.remove("drop");
     void claw.offsetWidth;
     claw.classList.add("drop");
   }
   const spots = PLUSHES.map((p, i) => ({ id: p.id, x: 18 + i * 22 }));
-  spots.sort((a, b) => Math.abs(a.x - clawX) - Math.abs(b.x - clawX));
+  spots.sort((a, b) => Math.abs(a.x - aim) - Math.abs(b.x - aim));
   const near = spots[0];
-  const gap = Math.abs(near.x - clawX);
-  const chance = gap < 8 ? 0.72 : gap < 18 ? 0.34 : 0.1;
-  const won = Math.random() < chance;
+  const gap = Math.abs(near.x - aim);
+  const grip = Math.max(0, 1 - gap / 18);
+  const won = grip > 0.28 && Math.random() < grip * 0.9;
   setTimeout(() => {
     clawBusy = false;
     if (won) {
@@ -1338,7 +1375,7 @@ function dropClaw() {
       const name = (PLUSHES.find((p) => p.id === near.id) || {}).nameJa || "ぬい";
       showToast(name + " が落ちた。");
       chime();
-    } else showToast("The claw wobbled. Empty.");
+    } else showToast(grip > 0.45 ? "It slipped out of the claw." : "The claw wobbled. Empty.");
     save();
     renderArcade();
   }, 720);
@@ -1431,6 +1468,12 @@ function snapMap(download) {
   if (colorful < 24) { showToast("The map picture came out blank."); return; }
   if (photoFilter === "warm") { ctx.fillStyle = "rgba(255, 176, 130, 0.2)"; ctx.fillRect(0, 0, w, h); }
   else if (photoFilter === "sakura") { ctx.fillStyle = "rgba(255, 170, 196, 0.22)"; ctx.fillRect(0, 0, w, h); }
+  else if (photoFilter === "lights") {
+    ctx.fillStyle = "rgba(255, 196, 110, 0.16)";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(255, 236, 180, 0.85)";
+    for (let i = 0; i < 18; i++) ctx.fillRect(24 + (i * 47) % (w - 40), 18 + (i * 29) % Math.max(20, h - 36), 3, 3);
+  }
   else { ctx.fillStyle = "rgba(18, 26, 58, 0.32)"; ctx.fillRect(0, 0, w, h); }
   const finish = () => {
     ctx.strokeStyle = "#f4b7c8";
@@ -1862,6 +1905,7 @@ function finish(detailLine) {
   coinPop("+" + (EARN[m.id] ?? 170));
   burst();
   if (m.id === "fireworks") playFireworks();
+  if (m.id === "sento" || m.id === "alley-sento") state.energy = 3;
   if (m.id === "mochi") {
     grantWear("scarf");
     giveToy({ id: "kinako-mochi", name: "Kinako mochi", nameJa: "きなこ餅" });
@@ -2056,7 +2100,13 @@ function bind() {
     renderHud(); save();
   });
   document.getElementById("btn-rain").addEventListener("click", () => {
-    state.rain = !state.rain;
+    if (seasonId() === "fuyu") {
+      state.snow = !state.snow;
+      if (state.snow) state.rain = false;
+    } else {
+      state.rain = !state.rain;
+      state.snow = false;
+    }
     applySky();
     syncRain();
     save();
@@ -2382,7 +2432,7 @@ function stopRain() {
 }
 function syncRain() {
   const btn = document.getElementById("btn-rain");
-  if (btn) btn.classList.toggle("on", !!state.rain);
+  if (btn) btn.classList.toggle("on", !!state.rain || !!state.snow);
   if (state.rain && !state.muted) startRain();
   else stopRain();
 }
@@ -2548,6 +2598,9 @@ function bootSelect() {
     state.rally = [];
     state.moodDate = "";
     state.datePick = "";
+    state.snow = false;
+    state.energy = 3;
+    state.energySpent = 0;
     save();
     startGame(false);
   });
@@ -2593,7 +2646,10 @@ function bootSelect() {
       seasonPick: data.seasonPick || "",
       rally: data.rally || [],
       moodDate: data.moodDate || "",
-      datePick: data.datePick || ""
+      datePick: data.datePick || "",
+      snow: !!data.snow,
+      energy: data.energy == null ? 3 : data.energy,
+      energySpent: data.energySpent || 0
     });
     backfillStamps();
     startGame(true);
