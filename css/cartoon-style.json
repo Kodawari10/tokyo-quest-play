@@ -52,6 +52,10 @@
       "paint": { "fill-color": "#fff", "fill-outline-color": "#f3b7cc" }
     },
     {
+      "id": "roof-snow", "type": "fill", "source": "openmaptiles", "source-layer": "building",
+      "paint": { "fill-color": "#d7ebf8", "fill-opacity": 0 }
+    },
+    {
       "id": "path", "type": "line", "source": "openmaptiles", "source-layer": "transportation",
       "filter": ["==", ["get", "class"], "path"],
       "layout": { "line-cap": "round", "line-join": "round" },

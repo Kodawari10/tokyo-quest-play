@@ -298,6 +298,36 @@ const MISSIONS = [
     tip: "A shotengai is a local shopping street, often with a roof. Asagaya Pearl Center is the covered arcade a few minutes from Asagaya station on the Chuo line: groceries and old shops, not a theme park. Buy a senbei if you only came to look. The sign says パールセンター."
   },
   {
+    id: "inokashira", secret: false, glyph: "tree", area: "Kichijoji", areaJa: "吉祥寺",
+    title: "Inokashira Park", titleJa: "井の頭公園",
+    blurb: "The west side of Inokashira Park, ponds and trees a short walk from the station.",
+    verb: "Walk", verbJa: "歩く", kind: "confirm",
+    prompt: "The path follows the water. Nobody is in a hurry.",
+    promptJa: "池のほとり", button: "Follow the path", buttonJa: "池沿い",
+    reward: "Ducks, a bridge, and the station still close enough to hear.",
+    tipTitle: "Local tip",
+    tip: "Inokashira Park's west garden is way/158660874. The pond, the shrine, and the boat rental sit a little east of that lawn. It is a neighborhood park, busy on Sundays."
+  },
+  {
+    id: "swan", secret: false, glyph: "stream", area: "Kichijoji", areaJa: "井の頭",
+    title: "Swan boat", titleJa: "スワンボート",
+    blurb: "The boat rental on Inokashira Pond. Paddle when the swan nears the dock.",
+    verb: "Paddle", verbJa: "こぐ", kind: "paddle",
+    prompt: "Tap when the boat is beside the dock. Three good strokes.",
+    promptJa: "ボート場"
+  },
+  {
+    id: "benzaiten", secret: true, glyph: "torii", area: "Kichijoji", areaJa: "井の頭",
+    title: "Pond shrine", titleJa: "井の頭弁財天",
+    blurb: "Inokashira Benzaiten, the small shrine on the pond.",
+    verb: "Bow", verbJa: "参る", kind: "confirm",
+    prompt: "The water is on three sides. The bell is small.",
+    promptJa: "池の中", button: "Bow once", buttonJa: "一礼",
+    reward: "A quiet bow. The boats keep circling.",
+    tipTitle: "Local tip",
+    tip: "Inokashira Benzaiten Shrine is way/305689256, on the pond rather than up a hill. A short visit is the usual one."
+  },
+  {
     id: "harmonica", secret: true, glyph: "lane", area: "Kichijoji", areaJa: "吉祥寺",
     title: "Harmonica Yokocho", titleJa: "ハーモニカ横丁",
     blurb: "The covered stalls squeezed in beside Kichijoji station.",
@@ -701,17 +731,40 @@ const MISSIONS = [
   {
     id: "mochi", secret: false, season: "fuyu", glyph: "rice", area: "Yanaka", areaJa: "谷中",
     title: "Mochi pounding", titleJa: "餅つき",
-    blurb: "A grandma on a lane off Yanaka Ginza needs a second pair of hands.",
+    when: { ranges: [{ month: 12, from: 20, to: 31 }, { month: 1, from: 1, to: 3 }] },
+    blurb: "A grandma on a lane off Yanaka Ginza needs a second pair of hands. Late December through January 3.",
     verb: "Pound", verbJa: "つく", kind: "rhythm",
-    prompt: "Tap the glowing mallet. Keep her beat.",
+    prompt: "Tap the glowing mallet. Keep her beat. Then choose the coating.",
     promptJa: "きねの拍",
+    choices: [
+      { id: "kinako", label: "きなこ", sub: "Kinako", line: "The mochi is round. Kinako snows over it. She ties on a scarf." },
+      { id: "anko", label: "あんこ", sub: "Anko", line: "The mochi is round. Sweet bean in the middle. She ties on a scarf." }
+    ],
     reward: "The mochi is round. She ties a winter scarf on you."
   },
   {
+    id: "mikan-errand", secret: false, season: "fuyu", glyph: "bowl", area: "Shibuya", areaJa: "渋谷",
+    title: "A net of mikan", titleJa: "みかん",
+    blurb: "Winter convenience stores sell mikan. Pick up a net for the kotatsu.",
+    verb: "Buy", verbJa: "買う", kind: "confirm",
+    prompt: "The net is by the register. No special menu, just the fruit.",
+    promptJa: "レジの横", button: "Take a net", buttonJa: "一つ",
+    reward: "The net is heavier than it looks. It smells like peel."
+  },
+  {
+    id: "tea-can", secret: false, season: "fuyu", glyph: "can", area: "Shibuya", areaJa: "渋谷",
+    title: "A warm can", titleJa: "あたたかいお茶",
+    blurb: "Hot tea from a vending machine, for under the kotatsu.",
+    verb: "Buy", verbJa: "買う", kind: "confirm",
+    prompt: "The hot button is the red one.",
+    promptJa: "あたたかい", button: "Take the tea", buttonJa: "お茶",
+    reward: "The can is almost too hot for a glove."
+  },
+  {
     id: "kotatsu", secret: false, season: "fuyu", glyph: "lane", area: "Yanaka", areaJa: "谷中",
-    after: "mochi",
+    needs: ["mikan-errand", "tea-can"],
     title: "Under the kotatsu", titleJa: "こたつ",
-    blurb: "The same house, a little later. Mikan, tea, and a knock at the door.",
+    blurb: "Mikan from the konbini, tea from the machine, and the quilt already warm.",
     verb: "Sit", verbJa: "はいる", kind: "confirm",
     prompt: "Friends come in from the cold. The mandarins are already peeled.",
     promptJa: "みかんとお茶", button: "Lift the quilt", buttonJa: "入る",
@@ -844,6 +897,8 @@ const EXTRA_PLACES = [
   { id: "konbini-seven-tower", mission: "onigiri", name: "7-Eleven", nameJa: "セブン-イレブン", areaJa: "虎ノ門", lat: 35.6629459, lng: 139.7453318, osm: "node/1926727776", radius: 34 },
   { id: "konbini-lawson-tower", mission: "onigiri", name: "Lawson", nameJa: "ローソン", areaJa: "東京タワー", lat: 35.661268, lng: 139.751021, osm: "node/2190618817", radius: 34 },
   { id: "vend-shibuya", mission: "vending", name: "Drink machine", nameJa: "自動販売機", areaJa: "渋谷", lat: 35.6599806, lng: 139.703045, osm: "node/5133172793", radius: 30 },
+  { id: "mikan-seven", mission: "mikan-errand", name: "7-Eleven mikan", nameJa: "セブンのみかん", areaJa: "道玄坂", lat: 35.6583169, lng: 139.6998049, osm: "node/3745365123", radius: 34 },
+  { id: "tea-vend", mission: "tea-can", name: "Hot tea machine", nameJa: "温かいお茶", areaJa: "渋谷", lat: 35.6599806, lng: 139.703045, osm: "node/5133172793", radius: 30 },
   { id: "vend-harajuku", mission: "vending", name: "Coca-Cola machine", nameJa: "自販機", areaJa: "原宿", lat: 35.66979, lng: 139.7034093, osm: "node/12052151970", radius: 30 },
   { id: "ramen-ichiran", mission: "ramen", name: "Ichiran", nameJa: "一蘭", areaJa: "神南", lat: 35.6611293, lng: 139.7009878, osm: "node/3047251663", radius: 34 },
   { id: "ramen-yaro", mission: "ramen", name: "Yaro Ramen", nameJa: "野郎ラーメン", areaJa: "渋谷", lat: 35.6602781, lng: 139.6991531, osm: "node/1669745958", radius: 34 },
@@ -869,6 +924,9 @@ const EXTRA_PLACES = [
   { id: "pearl-a", mission: "shotengai", name: "Asagaya Pearl Center", nameJa: "阿佐ヶ谷パールセンター", areaJa: "阿佐ケ谷", lat: 35.7022789, lng: 139.6369421, osm: "way/763308135", radius: 46 },
   { id: "pearl-b", mission: "shotengai", name: "Asagaya Pearl Center", nameJa: "阿佐ヶ谷パールセンター", areaJa: "阿佐ケ谷", lat: 35.6993972, lng: 139.6372589, osm: "way/37561590", radius: 46 },
   { id: "harmonica", mission: "harmonica", name: "Harmonica Yokocho", nameJa: "ハーモニカ横丁", areaJa: "吉祥寺", lat: 35.703743, lng: 139.5792576, osm: "way/145129803", radius: 42 },
+  { id: "inokashira-west", mission: "inokashira", name: "Inokashira Park west", nameJa: "井の頭公園西園", areaJa: "吉祥寺", lat: 35.696341, lng: 139.57153, osm: "way/158660874", radius: 70 },
+  { id: "inokashira-boats", mission: "swan", name: "Inokashira boat rental", nameJa: "井の頭のボート場", areaJa: "井の頭", lat: 35.699528, lng: 139.577102, osm: "node/3105003219", radius: 40 },
+  { id: "inokashira-benzaiten", mission: "benzaiten", name: "Inokashira Benzaiten", nameJa: "井の頭弁財天", areaJa: "井の頭", lat: 35.69955, lng: 139.57478, osm: "way/305689256", radius: 36 },
   { id: "yanaka", mission: "yanaka", name: "Yanaka Ginza", nameJa: "谷中銀座", areaJa: "谷中", lat: 35.727657, lng: 139.7669682, osm: "node/8691137817", radius: 46 },
   { id: "yuyake", mission: "yanaka", name: "Yuyake Dandan", nameJa: "夕焼けだんだん", areaJa: "谷中", lat: 35.7276462, lng: 139.7671692, osm: "way/33440592", radius: 40 },
   { id: "kimura", mission: "dagashi", name: "Dagashiya Kimura-ya", nameJa: "駄菓子屋木村屋", areaJa: "千駄木", lat: 35.7258133, lng: 139.7642105, osm: "node/5429415035", radius: 34 },

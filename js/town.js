@@ -32,7 +32,8 @@ const QUARTERS = [
   { id: "asakusa", lat: 35.7124, lng: 139.7965, row: [["temple", -36, 20], ["arcade", 28, 34], ["izakaya", 60, -12], ["machiya", -20, -28], ["pole", 8, 56]] },
   { id: "ueno", lat: 35.7142, lng: 139.7732, row: [["garden", -24, 16], ["kura", 30, 22], ["machiya", -40, -18], ["pole", 12, -30]] },
   { id: "kagura", lat: 35.7015, lng: 139.7412, row: [["machiya", -32, 20], ["kissaten", 28, 26], ["izakaya", 8, -28], ["pole", -16, 48]] },
-  { id: "shimokita", lat: 35.6616, lng: 139.6685, row: [["mansion", -28, 30], ["machiya", 34, 16], ["vend", 8, -26], ["pole", -20, 52]] }
+  { id: "shimokita", lat: 35.6616, lng: 139.6685, row: [["mansion", -28, 30], ["machiya", 34, 16], ["vend", 8, -26], ["pole", -20, 52]] },
+  { id: "kichijoji", lat: 35.70314, lng: 139.58022, row: [["machiya", -30, 22], ["izakaya", 28, 18], ["vend", 8, -24], ["pole", -16, 46]] }
 ];
 
 let clusterMarkers = [];
@@ -43,7 +44,7 @@ let trainMarker = null;
 let trainT = 0;
 
 function critterSvg(kind) {
-  if (kind === "cat") return `<svg viewBox="0 0 32 24"><ellipse cx="16" cy="16" rx="10" ry="6" fill="#f0a050"/><path d="M8 10 l3 4 2-3z M22 10 l-2 4 -2-3z" fill="#f0a050"/></svg>`;
+  if (kind === "cat" || kind === "lounge") return `<svg viewBox="0 0 32 24"><ellipse cx="16" cy="16" rx="10" ry="6" fill="${kind === "lounge" ? "#fff" : "#f0a050"}"/><path d="M8 10 l3 4 2-3z M22 10 l-2 4 -2-3z" fill="${kind === "lounge" ? "#f7efe4" : "#f0a050"}"/></svg>`;
   if (kind === "crow") return `<svg viewBox="0 0 32 20"><ellipse cx="14" cy="12" rx="7" ry="4" fill="#3a3040"/><path d="M20 11 l8 -3 -6 3z" fill="#f0c36a"/></svg>`;
   if (kind === "pigeon") return `<svg viewBox="0 0 32 20"><ellipse cx="14" cy="12" rx="7" ry="4" fill="#d7d2c8"/><path d="M18 10 l8 -4 -6 4z" fill="#b7b0a4"/><circle cx="10" cy="11" r="1" fill="#5c4652"/></svg>`;
   if (kind === "koi") return `<svg viewBox="0 0 36 18"><ellipse cx="16" cy="9" rx="12" ry="5" fill="#f28aaa"/><path d="M26 9 l8 -5 v10z" fill="#f4b7c8"/><circle cx="8" cy="8" r="1" fill="#5c4652"/></svg>`;
@@ -63,7 +64,10 @@ function syncCritters() {
   critterMarkers.forEach((m) => m.remove());
   critterMarkers = [];
   critterAt = { lat: h.lat, lng: h.lng };
-  [["cat", 28, 18], ["crow", -36, 22], ["pigeon", 40, -12], ["koi", 8, -34], ["bike", 16, -30]].forEach(([kind, e, n]) => {
+  const nearReien = dist(h, { lat: 35.724, lng: 139.77015 }) < 180;
+  const kinds = [["cat", 28, 18], ["crow", -36, 22], ["pigeon", 40, -12], ["koi", 8, -34], ["bike", 16, -30]];
+  if (nearReien) kinds.push(["lounge", -22, 8], ["lounge", 6, 14], ["lounge", 24, -6]);
+  kinds.forEach(([kind, e, n]) => {
     const at = townOffset(h.lat, h.lng, e, n);
     const el = document.createElement("div");
     el.className = "critter " + kind;
@@ -722,6 +726,22 @@ function syncLights() {
   if (btn) btn.hidden = !near;
 }
 
+let yokochoLights = [];
+function syncYokocho() {
+  if (!map) return;
+  if (!yokochoLights.length) {
+    for (let i = 0; i < 5; i++) {
+      const at = townOffset(35.70374, 139.57926, (i - 2) * 8, i % 2 === 0 ? 4 : -4);
+      const el = document.createElement("div");
+      el.className = "furn chochin";
+      el.innerHTML = furnSvg("chochin");
+      yokochoLights.push(new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([at.lng, at.lat]).addTo(map));
+    }
+  }
+  const show = map.getZoom() >= 15.2;
+  yokochoLights.forEach((mk) => { mk.getElement().style.display = show ? "" : "none"; });
+}
+
 let imoMarker = null;
 let imoT = 0;
 let imoSong = 0;
@@ -1059,6 +1079,7 @@ function syncTown() {
   syncWet();
   syncLights();
   syncSignals();
+  syncYokocho();
   syncImo();
   const z = map.getZoom();
   if (z < 15.8) {

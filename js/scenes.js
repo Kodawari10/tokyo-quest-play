@@ -604,6 +604,8 @@ const SCENE_BUILDERS = {
       <circle cx="390" cy="292" r="12" fill="#f0a050"/>
       <circle cx="418" cy="286" r="11" fill="#f0a050"/>
       <rect x="500" y="270" width="28" height="22" rx="4" fill="#7eb6d4"/>
+      <ellipse cx="360" cy="360" rx="28" ry="16" fill="#fff6ea"/>
+      <circle cx="348" cy="348" r="10" fill="#ffe3cf"/>
       <circle cx="220" cy="360" r="18" fill="#ffe3cf"/>
       <circle cx="760" cy="350" r="16" fill="#ffe3cf"/>
       ${hero(620, 470, 0.8)}
@@ -706,6 +708,32 @@ const SCENE_BUILDERS = {
       ${hero(560, 480, 0.85)}
       ${sign("雪")}`);
   },
+  inokashira() {
+    return stage("inokashira", "#d7e8d4", "#9fd4f2", `
+      <rect x="0" y="280" width="960" height="90" fill="#8ec8ea"/>
+      <circle cx="140" cy="170" r="36" fill="#7dbe8a"/>
+      <rect x="132" y="190" width="16" height="40" fill="#8a5a4a"/>
+      <circle cx="240" cy="180" r="28" fill="#8ed4a8"/>
+      <rect x="234" y="196" width="12" height="30" fill="#8a5a4a"/>
+      ${hero(640, 480, 0.9)}
+      ${sign("井の頭")}`);
+  },
+  swan() {
+    return stage("swan", "#d5ecff", "#fff", `
+      <rect x="0" y="220" width="960" height="200" fill="#8ec8ea"/>
+      <ellipse cx="420" cy="320" rx="70" ry="28" fill="#fff"/>
+      <path d="M470 300 q30 -20 20 10" fill="#fff"/>
+      ${hero(680, 460, 0.8)}
+      ${sign("ボート")}`);
+  },
+  benzaiten() {
+    return stage("benzaiten", "#e7f0d8", "#9fd4f2", `
+      <rect x="0" y="300" width="960" height="80" fill="#8ec8ea"/>
+      ${dressTorii(200, 80, 1.1)}
+      ${dressRoof(480, 90, 180, "#c45c4a")}
+      ${hero(360, 480, 0.85)}
+      ${sign("弁財天")}`);
+  },
   hyogo() {
     return stage("hyogo", "#d7e4d4", "#c4b8a8", `
       <rect x="70" y="80" width="90" height="280" fill="#8a7068"/>
@@ -742,6 +770,10 @@ const SCENE_BUILDERS = {
       ${dressRoof(60, 40, 240, "#6a8aa0")}
       <rect x="90" y="110" width="200" height="120" fill="#f7efe4"/>
       ${dressNoren(120, 100, 90, "#3d7ea8")}
+      <rect x="108" y="128" width="150" height="78" rx="4" fill="#d7e8f2"/>
+      <path d="M118 196 L183 138 L248 196 Z" fill="#6aa4c8"/>
+      <path d="M158 162 L183 138 L208 162 L196 166 L183 150 L170 166 Z" fill="#fff"/>
+      <path d="M128 196 Q183 188 238 196" fill="none" stroke="#7eb6d4" stroke-width="3"/>
       <ellipse cx="520" cy="360" rx="90" ry="28" fill="#9fd4f2"/>
       <ellipse class="steam" cx="500" cy="300" rx="16" ry="8" fill="#fff" opacity=".8"/>
       <ellipse class="steam" cx="560" cy="280" rx="12" ry="6" fill="#fff" opacity=".7"/>

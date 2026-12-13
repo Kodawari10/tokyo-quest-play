@@ -283,6 +283,19 @@ button { cursor: pointer; }
   100% { transform: translateY(110vh); }
 }
 .pin-marker { background: none; border: 0; padding: 0; cursor: pointer; }
+.pin-marker.kadomatsu::before {
+  content: ""; position: absolute; left: 0; top: -8px; width: 14px; height: 16px; pointer-events: none;
+  background:
+    linear-gradient(#2f6b45, #2f6b45) left/3px 12px no-repeat,
+    linear-gradient(#2f6b45, #2f6b45) right/3px 12px no-repeat,
+    linear-gradient(#e7c48a, #e7c48a) center 8px / 12px 3px no-repeat,
+    linear-gradient(#e15b5b, #e15b5b) center 4px / 10px 2px no-repeat;
+}
+.kagami { position: absolute; left: 18%; bottom: 28%; width: 28px; height: 22px; border-radius: 8px 8px 4px 4px; background: #fff; box-shadow: 0 8px 0 #f0a050; }
+.critter.lounge { transform: rotate(-8deg); }
+.paddle-lane { position: relative; height: 54px; margin: 8px 0; background: #d5ecff; border-radius: 16px; overflow: hidden; }
+.paddle-lane .dock { position: absolute; right: 8%; top: 8px; bottom: 8px; width: 18%; background: rgba(255,255,255,.55); border-radius: 8px; }
+#swan-boat { position: absolute; top: 12px; left: 12%; width: 42px; height: 28px; border-radius: 16px; background: #fff; color: #5c4652; font-size: 11px; display: grid; place-items: center; }
 #map.snowing .pin-marker::after {
   content: ""; position: absolute; left: 18%; right: 18%; top: 2px; height: 7px;
   background: #fff; border-radius: 8px; opacity: 0.9; pointer-events: none;

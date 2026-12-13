@@ -175,9 +175,27 @@ const STORIES = [
       { label: "I left the sleeping cat", reply: "She says that is the whole of the manners.", yen: 20 },
       { label: "I only went a little way", reply: "She says a little way is enough.", yen: 10 }
     ]},
-    { on: "senbei", text: "The iron is cooling. She asks how you want to leave.", choices: [
-      { label: "Stay for tea", reply: "The ending is tea in a thick cup, and one more cracker she will not let you pay for.", flag: "ending-tea", toy: { id: "senbei-bag", name: "Senbei bag", nameJa: "せんべいの袋" }, yen: 20 },
-      { label: "Take a bag home", reply: "The ending is a warm bag, and her wave from the doorway.", flag: "ending-bag", toy: { id: "senbei-bag", name: "Senbei bag", nameJa: "せんべいの袋" }, yen: 30 }
+    { on: "senbei", text: "The iron is cooling. She wraps the cracker you chose.", choices: [
+      { label: "Stay for tea", reply: "The ending is tea, and the bag that matches the cracker you picked.", flag: "ending-tea", senbei: true, yen: 20 },
+      { label: "Take a bag home", reply: "The ending is her wave, and the bag that matches the cracker you picked.", flag: "ending-bag", senbei: true, yen: 30 }
+    ]}
+  ]},
+  { id: "nami", name: "Nami", nameJa: "なみ", role: "Pond", chapters: [
+    { on: "inokashira", text: "Nami rents the boats, but today she is just walking the west lawn.", choices: [
+      { label: "The water looks cold", reply: "She says the swans do not mind.", flag: "cold", yen: 10 },
+      { label: "Which path is quieter", reply: "She points away from the station.", flag: "quiet", yen: 10 }
+    ]},
+    { on: "swan", text: "She watched you bring the boat back.", choices: [
+      { label: "The dock was the hard part", reply: "She says that is the only part that matters.", yen: 15 },
+      { label: "I went in a circle", reply: "She laughs. Circles are the whole ride.", yen: 10 }
+    ]},
+    { on: "benzaiten", text: "She asks if you found the shrine in the pond.", choices: [
+      { label: "I bowed once", reply: "She says once is the right number.", yen: 15 },
+      { label: "I only saw it from the boat", reply: "She says that still counts.", yen: 10 }
+    ]},
+    { on: "harmonica", text: "The lanes are lit. She asks how the afternoon should end.", choices: [
+      { label: "One skewer, then home", reply: "The ending is a skewer in the lane, and the park behind you.", flag: "ending-skewer", toy: { id: "yokocho-stick", name: "Skewer stick", nameJa: "串のあと" }, yen: 20 },
+      { label: "One more loop of the pond", reply: "The ending is another slow circle, and no food.", flag: "ending-loop", toy: { id: "pond-ticket", name: "Boat ticket", nameJa: "ボートの半券" }, yen: 10 }
     ]}
   ]}
 ];
@@ -291,8 +309,10 @@ function renderHome() {
     return `<span class="room-item">${item ? item.nameJa : id}</span>`;
   }).join("") || `<span class="room-item faint">まだ何もない</span>`;
   const drafts = state.draft.map((s, i) => `<i class="sticker s-${s.id}" style="left:${12 + (i % 4) * 22}%;top:${18 + (i % 3) * 18}%">${STICKERS.find((x) => x.id === s.id).label}</i>`).join("");
+  const kagami = (state.toys || []).some((t) => t.id === "kagami-mochi") ? `<div class="kagami" aria-hidden="true"></div>` : "";
   view.innerHTML = `<div class="room">
       <div class="room-window"></div>
+      ${kagami}
       <div class="room-shelf-art">${placed}</div>
       <div class="photo-frame">${drafts}</div>
     </div>`;
@@ -358,6 +378,12 @@ function applyTale(choiceIndex) {
   prog.log.push(offer.chapter.text + " — " + choice.reply);
   if (choice.flag) prog.flags.push(choice.flag);
   if (choice.yen) state.yen += choice.yen;
+  if (choice.senbei) {
+    const soy = prog.flags.lastIndexOf("salty") > prog.flags.lastIndexOf("sweet");
+    giveToy(soy
+      ? { id: "senbei-soy", name: "Soy senbei bag", nameJa: "しょうゆせんべい" }
+      : { id: "senbei-zarame", name: "Zarame senbei bag", nameJa: "ざらめせんべい" });
+  }
   if (choice.toy) giveToy(choice.toy);
   if (choice.rumor) {
     if (!state.rumors) state.rumors = [];

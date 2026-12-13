@@ -187,11 +187,41 @@ function gameDate() {
 }
 function inWhen(when) {
   const d = gameDate();
-  if (when.month != null && d.getMonth() + 1 !== when.month) return false;
+  const month = d.getMonth() + 1;
   const day = d.getDate();
+  if (when.ranges) return when.ranges.some((r) => month === r.month && day >= r.from && day <= r.to);
+  if (when.month != null && month !== when.month) return false;
   if (when.from != null && day < when.from) return false;
   if (when.to != null && day > when.to) return false;
   return true;
+}
+function dateKey() {
+  const d = gameDate();
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+function snowFacts() {
+  const d = gameDate();
+  const month = d.getMonth() + 1;
+  const day = d.getDate();
+  const winter = month === 12 || month === 1 || month === 2;
+  const start = 9 + (day % 4);
+  return { daySnow: winter && ((month + day) % 3 === 0), start: start, span: 4 };
+}
+function snowingNow() {
+  const key = dateKey();
+  if (state.snowHoldDate === key && state.snowHold != null) return !!state.snowHold;
+  const facts = snowFacts();
+  return facts.daySnow && state.hour >= facts.start && state.hour < facts.start + facts.span;
+}
+let snowAt = 0;
+function maybeWeather() {
+  const now = performance.now();
+  if (now - snowAt < 1000) return;
+  snowAt = now;
+  const on = snowingNow();
+  if (!!state.snow === on) return;
+  state.snow = on;
+  applySky();
 }
 function playableMissions() {
   return MISSIONS.filter((m) => {
@@ -200,6 +230,7 @@ function playableMissions() {
     if (m.rumor && !(state.rumors || []).includes(m.rumor)) return false;
     if (m.after && !done(m.after)) return false;
     if (m.when && !inWhen(m.when)) return false;
+    if (m.needs && m.needs.some((id) => !done(id))) return false;
     return true;
   });
 }
@@ -259,6 +290,8 @@ function save() {
     moodDate: state.moodDate || "",
     datePick: state.datePick || "",
     snow: !!state.snow,
+    snowHold: state.snowHold == null ? null : !!state.snowHold,
+    snowHoldDate: state.snowHoldDate || "",
     energy: state.energy == null ? 3 : state.energy,
     energySpent: state.energySpent || 0
   };
@@ -501,6 +534,7 @@ function buildMarkers() {
 
 function step(dt) {
   if (!map) return;
+  maybeWeather();
   let vx = 0, vy = 0;
   if (!state.busy) {
     if (state.keys.left) vx -= 1;
@@ -834,7 +868,12 @@ function applySky() {
   el.classList.toggle("evening", evening);
   el.classList.toggle("night", night);
   el.classList.toggle("rainy", !!state.rain);
-  el.classList.toggle("snowing", !!state.snow || (night && (seasonId() === "fuyu" || seasonId() === "momiji")));
+  const snowOn = snowingNow();
+  state.snow = snowOn;
+  el.classList.toggle("snowing", snowOn);
+  if (map && map.getLayer("roof-snow")) map.setPaintProperty("roof-snow", "fill-opacity", snowOn ? 0.72 : 0);
+  const decor = inWhen({ ranges: [{ month: 12, from: 26, to: 31 }, { month: 1, from: 1, to: 7 }] });
+  document.querySelectorAll(".pin-marker").forEach((pin) => pin.classList.toggle("kadomatsu", decor));
   ["dawn", "noon", "gold", "dusk", "night"].forEach((name) => el.classList.toggle("sky-" + name, name === sky));
   const season = seasonId();
   ["sakura", "natsu", "momiji", "fuyu"].forEach((s) => {
@@ -1606,6 +1645,8 @@ function stopMinis() {
   clearTimeout(rhythmTimer);
   cancelAnimationFrame(timingFrame);
   cancelAnimationFrame(performerFrame);
+  cancelAnimationFrame(paddleFrame);
+  paddleFrame = 0;
 }
 function closeCard() {
   const place = cardPlace;
@@ -1690,6 +1731,13 @@ function renderCard() {
         <button type="button" data-beat="2">${beats[2]}</button>
       </div>`;
     requestAnimationFrame(runRhythm);
+  } else if (m.kind === "paddle") {
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <div class="paddle-lane"><i class="dock"></i><div id="swan-boat">白鳥</div></div>
+      <button class="btn primary" id="swan-stroke" type="button" style="width:100%">こぐ Paddle near the dock</button>`;
+    paddleX = 12;
+    paddleHits = 0;
+    requestAnimationFrame(runPaddle);
   } else if (m.kind === "arcade") {
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
       <button class="btn primary" id="arcade-enter" style="width:100%">${esc(m.buttonJa || "入る")} ${esc(m.button || "Enter")}</button>`;
@@ -1792,6 +1840,17 @@ function runTiming(successLine) {
       showToast("Not in the green. Try again.");
     }
   };
+}
+let paddleFrame = 0;
+let paddleX = 12;
+let paddleHits = 0;
+function runPaddle() {
+  const boat = document.getElementById("swan-boat");
+  if (!boat) { paddleFrame = 0; return; }
+  paddleX += 0.45;
+  if (paddleX > 94) paddleX = 8;
+  boat.style.left = paddleX + "%";
+  paddleFrame = requestAnimationFrame(runPaddle);
 }
 function runRhythm() {
   const buttons = [...document.querySelectorAll("[data-beat]")];
@@ -1908,7 +1967,11 @@ function finish(detailLine) {
   if (m.id === "sento" || m.id === "alley-sento") state.energy = 3;
   if (m.id === "mochi") {
     grantWear("scarf");
-    giveToy({ id: "kinako-mochi", name: "Kinako mochi", nameJa: "きなこ餅" });
+    const anko = state.mochiFlavor === "anko";
+    giveToy(anko
+      ? { id: "anko-mochi", name: "Anko mochi", nameJa: "あんこ餅" }
+      : { id: "kinako-mochi", name: "Kinako mochi", nameJa: "きなこ餅" });
+    giveToy({ id: "kagami-mochi", name: "Kagami mochi", nameJa: "鏡餅" });
   }
   if (m.id === "kotatsu") {
     grantWear("hanten");
@@ -1974,11 +2037,23 @@ function bind() {
     const cont = e.target.closest("#card-continue");
     const benchShow = e.target.closest("#bench-show");
     const beat = e.target.closest("[data-beat]");
+    const stroke = e.target.closest("#swan-stroke");
     const pull = e.target.closest("#gacha-pull");
     const fortune = e.target.closest("[data-fortune]");
     const tale = e.target.closest("[data-tale]");
     const snap = e.target.closest("#snap-scene");
     const enterArcade = e.target.closest("#arcade-enter");
+    if (stroke) {
+      if (paddleX > 62 && paddleX < 86) {
+        paddleHits += 1;
+        if (paddleHits >= 3) {
+          cancelAnimationFrame(paddleFrame);
+          paddleFrame = 0;
+          finish("The swan comes back to the dock. The pond is quiet again.");
+        }
+      } else showToast("Paddle when the swan is near the dock.");
+      return;
+    }
     if (benchShow) { closeCard(); startHanabi(); return; }
     if (tale && state.storyOffer) { applyTale(Number(tale.dataset.tale)); renderCard(); return; }
     if (snap) { captureScene(); return; }
@@ -1991,6 +2066,7 @@ function bind() {
         state.yen += 40;
         line += " The sign matches. +¥40.";
       }
+      if (m.id === "mochi") state.mochiFlavor = c.id;
       finish(line);
     } else if (beat) {
       if (Number(beat.dataset.beat) === rhythmStep) {
@@ -1998,6 +2074,13 @@ function bind() {
         if (rhythmHits >= 3) {
           clearTimeout(rhythmTimer);
           const m = missionById(cardPlace.mission);
+          if (m.choices && m.choices.length) {
+            const box = document.querySelector(".rhythm");
+            if (box) {
+              box.outerHTML = `<div class="choices">` + m.choices.map((c) => `<button class="choice" data-choice="${esc(c.id)}"><b>${esc(c.label)}</b><span>${esc(c.sub)}</span></button>`).join("") + `</div>`;
+            }
+            return;
+          }
           finish(m.reward || "You slurped on the beat.");
         }
       } else {
@@ -2101,12 +2184,15 @@ function bind() {
   });
   document.getElementById("btn-rain").addEventListener("click", () => {
     if (seasonId() === "fuyu") {
-      state.snow = !state.snow;
-      if (state.snow) state.rain = false;
+      state.snowHold = !snowingNow();
+      state.snowHoldDate = dateKey();
+      if (state.snowHold) state.rain = false;
     } else {
       state.rain = !state.rain;
-      state.snow = false;
+      state.snowHold = false;
+      state.snowHoldDate = dateKey();
     }
+    state.snow = snowingNow();
     applySky();
     syncRain();
     save();
@@ -2648,6 +2734,8 @@ function bootSelect() {
       moodDate: data.moodDate || "",
       datePick: data.datePick || "",
       snow: !!data.snow,
+      snowHold: data.snowHold == null ? null : !!data.snowHold,
+      snowHoldDate: data.snowHoldDate || "",
       energy: data.energy == null ? 3 : data.energy,
       energySpent: data.energySpent || 0
     });
