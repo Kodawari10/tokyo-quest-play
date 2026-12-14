@@ -64,15 +64,40 @@ function syncCritters() {
   critterMarkers.forEach((m) => m.remove());
   critterMarkers = [];
   critterAt = { lat: h.lat, lng: h.lng };
-  const nearReien = dist(h, { lat: 35.724, lng: 139.77015 }) < 180;
   const kinds = [["cat", 28, 18], ["crow", -36, 22], ["pigeon", 40, -12], ["koi", 8, -34], ["bike", 16, -30]];
-  if (nearReien) kinds.push(["lounge", -22, 8], ["lounge", 6, 14], ["lounge", 24, -6]);
   kinds.forEach(([kind, e, n]) => {
     const at = townOffset(h.lat, h.lng, e, n);
     const el = document.createElement("div");
     el.className = "critter " + kind;
     el.innerHTML = critterSvg(kind);
     critterMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([at.lng, at.lat]).addTo(map));
+  });
+}
+
+let loungeWalkers = [];
+function syncLounge() {
+  if (!map) return;
+  const near = map.getZoom() >= 16 && dist(here(), { lat: 35.724, lng: 139.77015 }) < 210;
+  if (!near) {
+    loungeWalkers.forEach((w) => { w.el.style.display = "none"; });
+    return;
+  }
+  if (!loungeWalkers.length) {
+    for (let i = 0; i < 3; i++) {
+      const el = document.createElement("div");
+      el.className = "critter lounge";
+      el.innerHTML = critterSvg("lounge");
+      const marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([139.77015, 35.724]).addTo(map);
+      loungeWalkers.push({ el: el, marker: marker, t: i * 0.33 });
+    }
+  }
+  loungeWalkers.forEach((w) => {
+    w.el.style.display = "";
+    w.t = (w.t + 0.002) % 1;
+    const east = -18 + w.t * 40;
+    const north = Math.sin(w.t * Math.PI * 2) * 6;
+    const at = townOffset(35.724, 139.77015, east, north);
+    w.marker.setLngLat([at.lng, at.lat]);
   });
 }
 
@@ -621,11 +646,59 @@ function manholeKind(lat, lng) {
   return "plain";
 }
 
+let bldgRings = [];
+let bldgStamp = 0;
+let bldgOrigin = null;
+function refreshBuildingRings() {
+  const now = performance.now();
+  const h = here();
+  const moved = !bldgOrigin || dist(h, bldgOrigin) > 50;
+  const walking = state.keys && (state.keys.up || state.keys.down || state.keys.left || state.keys.right || state.dest);
+  if (bldgRings.length && walking && now - bldgStamp < 2200) return;
+  if (!moved && now - bldgStamp < 1500) return;
+  if (now - bldgStamp < 400) return;
+  bldgStamp = now;
+  bldgOrigin = { lat: h.lat, lng: h.lng };
+  bldgRings = [];
+  if (!map || !map.getLayer("buildings")) return;
+  const box = map.getContainer();
+  const w = box.clientWidth;
+  const hgt = box.clientHeight;
+  let feats = [];
+  try {
+    feats = map.queryRenderedFeatures([[w * 0.2, hgt * 0.22], [w * 0.8, hgt * 0.78]], { layers: ["buildings"] });
+  } catch (err) { return; }
+  for (let i = 0; i < feats.length && bldgRings.length < 70; i++) {
+    const g = feats[i].geometry;
+    if (!g) continue;
+    if (g.type === "Polygon" && g.coordinates[0]) bldgRings.push(g.coordinates[0]);
+    else if (g.type === "MultiPolygon") {
+      for (let p = 0; p < g.coordinates.length && bldgRings.length < 70; p++) {
+        if (g.coordinates[p][0]) bldgRings.push(g.coordinates[p][0]);
+      }
+    }
+  }
+}
+function pointInRing(lng, lat, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const yi = ring[i][1];
+    const yj = ring[j][1];
+    if ((yi > lat) !== (yj > lat)) {
+      const xi = ring[i][0];
+      const xj = ring[j][0];
+      const x = (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi;
+      if (lng < x) inside = !inside;
+    }
+  }
+  return inside;
+}
 function overBuilding(lat, lng) {
-  if (!map || !map.getLayer("buildings")) return false;
-  const p = map.project([lng, lat]);
-  try { return map.queryRenderedFeatures([p.x, p.y], { layers: ["buildings"] }).length > 0; }
-  catch (err) { return false; }
+  refreshBuildingRings();
+  for (let i = 0; i < bldgRings.length; i++) {
+    if (pointInRing(lng, lat, bldgRings[i])) return true;
+  }
+  return false;
 }
 
 let furnMarkers = [];
@@ -1080,6 +1153,7 @@ function syncTown() {
   syncLights();
   syncSignals();
   syncYokocho();
+  syncLounge();
   syncImo();
   const z = map.getZoom();
   if (z < 15.8) {

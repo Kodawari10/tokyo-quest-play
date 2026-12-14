@@ -590,8 +590,11 @@ const SCENE_BUILDERS = {
       <ellipse cx="430" cy="360" rx="70" ry="22" fill="#c4a35a"/>
       <ellipse cx="430" cy="348" rx="46" ry="16" fill="#fff"/>
       <rect x="560" y="250" width="14" height="70" rx="4" fill="#8a5a4a" transform="rotate(-20 567 285)"/>
-      <circle cx="250" cy="300" r="26" fill="#ffe3cf"/>
-      <path d="M226 320 h48 v36 h-48z" fill="#6a4038"/>
+      <g class="usu-hand">
+        <circle cx="250" cy="300" r="26" fill="#ffe3cf"/>
+        <path d="M226 320 h48 v36 h-48z" fill="#6a4038"/>
+        <rect x="268" y="286" width="36" height="8" rx="3" fill="#8a5a4a"/>
+      </g>
       ${hero(680, 500, 0.9)}
       ${sign("餅つき")}`);
   },
@@ -733,6 +736,24 @@ const SCENE_BUILDERS = {
       ${dressRoof(480, 90, 180, "#c45c4a")}
       ${hero(360, 480, 0.85)}
       ${sign("弁財天")}`);
+  },
+  "yuzu-yu"() {
+    return stage("yuzu-yu", "#d7e8f2", "#ffe08a", `
+      <ellipse cx="480" cy="340" rx="120" ry="36" fill="#9fd4f2"/>
+      <circle cx="430" cy="330" r="10" fill="#f0c84a"/>
+      <circle cx="470" cy="338" r="8" fill="#e7b83a"/>
+      <circle cx="510" cy="328" r="9" fill="#f0c84a"/>
+      <circle cx="700" cy="250" r="14" fill="#f0c84a"/>
+      ${hero(680, 470, 0.85)}
+      ${sign("ゆず湯")}`);
+  },
+  monja() {
+    return stage("monja", "#fff1df", "#5c4652", `
+      <rect x="220" y="200" width="280" height="160" rx="18" fill="#3a3040"/>
+      <ellipse cx="360" cy="280" rx="90" ry="36" fill="#8a9a55"/>
+      <ellipse cx="360" cy="280" rx="40" ry="16" fill="#e7c48a"/>
+      ${hero(680, 480, 0.85)}
+      ${sign("もんじゃ")}`);
   },
   hyogo() {
     return stage("hyogo", "#d7e4d4", "#c4b8a8", `

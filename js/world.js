@@ -701,6 +701,52 @@ const MISSIONS = [
     reward: "You lose count in a friendly way. The year turns anyway."
   },
   {
+    id: "yuzu-yu", secret: false, glyph: "bath", area: "Yanaka", areaJa: "谷中",
+    title: "Yuzu bath", titleJa: "ゆず湯",
+    when: { ranges: [{ month: 12, from: 21, to: 22 }] },
+    blurb: "Winter solstice at Asahi-yu. Yuzu in the water, and kabocha after.",
+    verb: "Soak", verbJa: "つかる", kind: "confirm",
+    prompt: "The yuzu bob. One sits on your head if you let it.",
+    promptJa: "冬至", button: "Sink in", buttonJa: "つかる",
+    reward: "You smell like citrus. The kabocha is soft and sweet."
+  },
+  {
+    id: "xmas-cake", secret: false, glyph: "bowl", area: "Shibuya", areaJa: "渋谷",
+    title: "Strawberry shortcake", titleJa: "クリスマスケーキ",
+    when: { ranges: [{ month: 12, from: 24, to: 25 }] },
+    blurb: "The convenience-store shortcake, the one with strawberries on top.",
+    verb: "Reserve", verbJa: "受け取る", kind: "confirm",
+    prompt: "It is by the register, in a box. No special brand, just the seasonal cake.",
+    promptJa: "レジの横", button: "Take the box", buttonJa: "受け取る",
+    reward: "The box is cold. The strawberries are the bright part."
+  },
+  {
+    id: "xmas-lights", secret: false, glyph: "lantern", area: "Marunouchi", areaJa: "丸の内",
+    title: "Eve illumination", titleJa: "イブの灯り",
+    when: { ranges: [{ month: 12, from: 24, to: 25 }] },
+    blurb: "A short walk under the winter trees on Marunouchi Naka-dori.",
+    verb: "Walk", verbJa: "歩く", kind: "confirm",
+    prompt: "The trees are already lit. Tonight they feel closer.",
+    promptJa: "中通り", button: "Walk through", buttonJa: "通り抜ける",
+    reward: "You walk the length of the lights and turn around once."
+  },
+  {
+    id: "monja", secret: false, glyph: "bowl", area: "Tsukishima", areaJa: "月島",
+    title: "Monja street", titleJa: "もんじゃストリート",
+    blurb: "On the iron: a cabbage ring, then the batter, then the little spatula.",
+    verb: "Cook", verbJa: "焼く", kind: "ritual",
+    prompt: "The street cooks it this way. This is the method, not one shop's menu.",
+    promptJa: "鉄板",
+    steps: [
+      { label: "土手", sub: "Cabbage ring" },
+      { label: "生地", sub: "Pour" },
+      { label: "ヘラ", sub: "Scrape" }
+    ],
+    reward: "Crisp at the edge, soft in the middle. You eat it off the hera.",
+    tipTitle: "Local tip",
+    tip: "Tsukishima Monja Street is node/10826682705. The cabbage ring, the batter, and the hera are how monjayaki is cooked on that street. This stop is the street, not one restaurant's secret recipe."
+  },
+  {
     id: "yukidaruma", secret: false, season: "fuyu", glyph: "tree", area: "Yoyogi", areaJa: "代々木",
     title: "Little snowman", titleJa: "雪だるま",
     blurb: "On a snow day in Yoyogi Park, roll three balls and lend the snowman your scarf.",
@@ -761,10 +807,12 @@ const MISSIONS = [
     reward: "The can is almost too hot for a glove."
   },
   {
-    id: "kotatsu", secret: false, season: "fuyu", glyph: "lane", area: "Yanaka", areaJa: "谷中",
+    id: "kotatsu", secret: false, season: "fuyu", glyph: "lane", area: "Shibuya", areaJa: "渋谷",
     needs: ["mikan-errand", "tea-can"],
     title: "Under the kotatsu", titleJa: "こたつ",
-    blurb: "Mikan from the konbini, tea from the machine, and the quilt already warm.",
+    blurb: "Your rented room near Shibuya. Mikan, tea, and the quilt. Come back any time after.",
+    tipTitle: "Local tip",
+    tip: "This pin is the player's rented room, not a surveyed shop. The shelves keep the small things the stories left behind.",
     verb: "Sit", verbJa: "はいる", kind: "confirm",
     prompt: "Friends come in from the cold. The mandarins are already peeled.",
     promptJa: "みかんとお茶", button: "Lift the quilt", buttonJa: "入る",
@@ -964,7 +1012,11 @@ const EXTRA_PLACES = [
   { id: "yuki-park", mission: "yukidaruma", name: "Yoyogi snowman", nameJa: "代々木の雪だるま", areaJa: "代々木", lat: 35.6668, lng: 139.7004, osm: "way/1029462259", radius: 50 },
   { id: "oden", mission: "oden", name: "Shinjuku oden", nameJa: "新宿のおでん", areaJa: "新宿", lat: 35.6902, lng: 139.6994, osm: "node/6283384525", radius: 40 },
   { id: "mochi-yanaka", mission: "mochi", name: "Yanaka mochi house", nameJa: "谷中の餅つき", areaJa: "谷中", lat: 35.72815, lng: 139.76655, osm: "node/8691137817", radius: 42 },
-  { id: "kotatsu-yanaka", mission: "kotatsu", name: "Yanaka kotatsu", nameJa: "谷中のこたつ", areaJa: "谷中", lat: 35.72815, lng: 139.76655, osm: "node/8691137817", radius: 42 },
+  { id: "my-room", mission: "kotatsu", name: "Your room", nameJa: "自分の部屋", areaJa: "渋谷", lat: 35.65955, lng: 139.70235, osm: "player-home", radius: 28 },
+  { id: "asahi-yuzu", mission: "yuzu-yu", name: "Asahi-yu yuzu", nameJa: "朝日湯のゆず湯", areaJa: "谷中", lat: 35.7244, lng: 139.76449, osm: "node/5387240861", radius: 40 },
+  { id: "xmas-seven", mission: "xmas-cake", name: "7-Eleven shortcake", nameJa: "セブンのケーキ", areaJa: "道玄坂", lat: 35.6583169, lng: 139.6998049, osm: "node/3745365123", radius: 34 },
+  { id: "xmas-naka", mission: "xmas-lights", name: "Marunouchi eve lights", nameJa: "丸の内のイブ", areaJa: "丸の内", lat: 35.68146, lng: 139.76657, osm: "way/1359348116", radius: 55 },
+  { id: "monja-street", mission: "monja", name: "Tsukishima Monja Street", nameJa: "月島もんじゃストリート", areaJa: "月島", lat: 35.66428, lng: 139.78246, osm: "node/10826682705", radius: 46 },
   { id: "gigo5", mission: "arcade", name: "GiGO Akihabara 5", nameJa: "GiGO秋葉原5号館", areaJa: "秋葉原", lat: 35.6987515, lng: 139.770659, osm: "node/7656396948", radius: 40, repeat: true },
   { id: "kokoro", mission: "curry", name: "Curry Shokudo Kokoro", nameJa: "カレー食堂 心", areaJa: "下北沢", lat: 35.6634557, lng: 139.6685561, osm: "node/2494848052", radius: 36 },
   { id: "jetset", mission: "records", name: "Jet Set Records", nameJa: "ジェットセットレコード", areaJa: "下北沢", lat: 35.6631133, lng: 139.669242, osm: "node/11697102742", radius: 36 },

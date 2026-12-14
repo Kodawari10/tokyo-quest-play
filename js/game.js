@@ -386,6 +386,8 @@ function initMap() {
     maxZoom: 18.5,
     maxBounds: [[BOUNDS.west, BOUNDS.south], [BOUNDS.east, BOUNDS.north]],
     attributionControl: true,
+    fadeDuration: 0,
+    pixelRatio: window.innerWidth < 520 ? 1 : Math.min(window.devicePixelRatio || 1, 1.5),
     dragRotate: false,
     pitchWithRotate: false,
     keyboard: false,
@@ -630,11 +632,20 @@ function step(dt) {
 }
 
 function nearbyPlace() {
-  const candidates = PLACES.filter((p) => unlockedPlace(p) && dist(here(), p) <= p.radius && (p.repeat || p.mission === "station" || !done(p.mission)));
-  if (!candidates.length) return null;
-  const preferred = candidates.filter((p) => p.mission === state.activeId);
-  const pool = preferred.length ? preferred : candidates;
-  return pool.reduce((best, p) => dist(here(), p) < dist(here(), best) ? p : best);
+  let best = null;
+  let bestD = 1e9;
+  let preferred = null;
+  let prefD = 1e9;
+  for (let i = 0; i < PLACES.length; i++) {
+    const p = PLACES[i];
+    if (!unlockedPlace(p)) continue;
+    if (!(p.repeat || p.mission === "station" || !done(p.mission))) continue;
+    const d = dist(here(), p);
+    if (d > p.radius) continue;
+    if (d < bestD) { best = p; bestD = d; }
+    if (p.mission === state.activeId && d < prefD) { preferred = p; prefD = d; }
+  }
+  return preferred || best;
 }
 
 function updateBubble() {
@@ -871,7 +882,8 @@ function applySky() {
   const snowOn = snowingNow();
   state.snow = snowOn;
   el.classList.toggle("snowing", snowOn);
-  if (map && map.getLayer("roof-snow")) map.setPaintProperty("roof-snow", "fill-opacity", snowOn ? 0.72 : 0);
+  if (map && map.getLayer("roof-snow")) map.setPaintProperty("roof-snow", "fill-opacity", snowOn ? 0.55 : 0);
+  if (map && map.getLayer("roof-rim")) map.setPaintProperty("roof-rim", "line-opacity", snowOn ? 0.95 : 0);
   const decor = inWhen({ ranges: [{ month: 12, from: 26, to: 31 }, { month: 1, from: 1, to: 7 }] });
   document.querySelectorAll(".pin-marker").forEach((pin) => pin.classList.toggle("kadomatsu", decor));
   ["dawn", "noon", "gold", "dusk", "night"].forEach((name) => el.classList.toggle("sky-" + name, name === sky));
@@ -1311,14 +1323,16 @@ let puriMarks = ["heart"];
 
 function puriMarkup() {
   const face = characterSvg(state.characterId) || "";
-  const marks = { heart: "♥", sakura: "桜", cat: "猫", yuki: "雪", mikan: "柑" };
-  const winter = puriMarks.indexOf("yuki") >= 0 || puriMarks.indexOf("mikan") >= 0;
+  const marks = { heart: "♥", sakura: "桜", cat: "猫", yuki: "雪", mikan: "柑", globe: "雪" };
+  const winter = puriMarks.indexOf("yuki") >= 0 || puriMarks.indexOf("mikan") >= 0 || puriMarks.indexOf("globe") >= 0;
+  const globe = puriMarks.indexOf("globe") >= 0;
   const bits = puriMarks.map((id, i) => `<text x="${40 + i * 70}" y="36" font-size="22" fill="#e07a96">${marks[id] || ""}</text>`).join("");
   const inner = face.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
   return `<svg viewBox="0 0 320 210" xmlns="http://www.w3.org/2000/svg">
     <rect width="320" height="210" rx="16" fill="${winter ? "#e7f2ff" : "#fff6ea"}"/>
     <rect x="8" y="8" width="304" height="194" rx="14" fill="none" stroke="${winter ? "#9ad7ff" : "#f4b7c8"}" stroke-width="6"/>
     ${winter ? `<circle cx="46" cy="70" r="3" fill="#fff"/><circle cx="270" cy="58" r="2.4" fill="#fff"/><circle cx="250" cy="96" r="2" fill="#fff"/>` : ""}
+    ${globe ? `<circle cx="160" cy="110" r="78" fill="none" stroke="#9ad7ff" stroke-width="8"/><circle cx="160" cy="110" r="70" fill="rgba(215,235,248,.35)"/>` : ""}
     <rect x="18" y="18" width="284" height="174" rx="12" fill="none" stroke="#ffe08a" stroke-width="3" stroke-dasharray="6 4"/>
     ${bits}
     <g transform="translate(28,40) scale(0.72)">${inner}</g>
@@ -1614,6 +1628,12 @@ function showScene(mission) {
   scene.hidden = false;
 }
 function openCard(place) {
+  if (place && place.mission === "kotatsu" && done("kotatsu")) {
+    renderHome();
+    const home = document.getElementById("home");
+    if (home) home.hidden = false;
+    return;
+  }
   state.storyOffer = null;
   cardPlace = place;
   cardMode = "play";
@@ -1733,10 +1753,14 @@ function renderCard() {
     requestAnimationFrame(runRhythm);
   } else if (m.kind === "paddle") {
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
-      <div class="paddle-lane"><i class="dock"></i><div id="swan-boat">白鳥</div></div>
-      <button class="btn primary" id="swan-stroke" type="button" style="width:100%">こぐ Paddle near the dock</button>`;
-    paddleX = 12;
-    paddleHits = 0;
+      <div class="paddle-pond"><i class="dock"></i><div id="swan-boat">白鳥</div></div>
+      <div class="row-actions"><button class="btn" id="swan-left" type="button">左</button><button class="btn" id="swan-right" type="button">右</button></div>`;
+    boatX = 18;
+    boatY = 48;
+    boatVx = 0.12;
+    boatVy = 0;
+    boatHead = 0.2;
+    swanDock = 0;
     requestAnimationFrame(runPaddle);
   } else if (m.kind === "arcade") {
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
@@ -1842,14 +1866,38 @@ function runTiming(successLine) {
   };
 }
 let paddleFrame = 0;
-let paddleX = 12;
-let paddleHits = 0;
+let boatX = 18;
+let boatY = 48;
+let boatVx = 0.15;
+let boatVy = 0;
+let boatHead = 0.2;
+let swanDock = 0;
+function nudgeSwan(dir) {
+  boatHead += dir * 0.45;
+  boatVx += Math.cos(boatHead) * 0.16;
+  boatVy += Math.sin(boatHead) * 0.12;
+}
 function runPaddle() {
   const boat = document.getElementById("swan-boat");
   if (!boat) { paddleFrame = 0; return; }
-  paddleX += 0.45;
-  if (paddleX > 94) paddleX = 8;
-  boat.style.left = paddleX + "%";
+  boatVx *= 0.985;
+  boatVy *= 0.985;
+  boatX += boatVx;
+  boatY += boatVy;
+  if (boatX < 8 || boatX > 86) boatVx *= -0.45;
+  if (boatY < 16 || boatY > 78) boatVy *= -0.45;
+  boatX = Math.max(8, Math.min(86, boatX));
+  boatY = Math.max(16, Math.min(78, boatY));
+  boat.style.left = boatX + "%";
+  boat.style.top = boatY + "%";
+  boat.style.transform = "rotate(" + (boatHead * 28) + "deg)";
+  if (boatX > 68 && Math.abs(boatVx) < 0.45 && Math.abs(boatVy) < 0.45) swanDock += 1;
+  else swanDock = Math.max(0, swanDock - 0.2);
+  if (swanDock >= 24) {
+    paddleFrame = 0;
+    finish("The swan drifts into the dock. The pond settles.");
+    return;
+  }
   paddleFrame = requestAnimationFrame(runPaddle);
 }
 function runRhythm() {
@@ -1978,6 +2026,7 @@ function finish(detailLine) {
     giveToy({ id: "mikan-charm", name: "Mikan charm", nameJa: "みかんのお守り" });
   }
   if (m.id === "alley-sento") giveToy({ id: "tenugui", name: "Bath towel", nameJa: "手ぬぐい" });
+  if (m.id === "yuzu-yu") giveToy({ id: "kabocha", name: "Kabocha", nameJa: "かぼちゃ" });
   if (m.id === "suwa-cats") giveToy({ id: "cat-bell", name: "Cat bell", nameJa: "猫の鈴" });
   if (festHit === "done") showFestival();
   else if (festHit === "lantern") showToast("提灯 " + festivalNow().progress + "/3");
@@ -2037,23 +2086,14 @@ function bind() {
     const cont = e.target.closest("#card-continue");
     const benchShow = e.target.closest("#bench-show");
     const beat = e.target.closest("[data-beat]");
-    const stroke = e.target.closest("#swan-stroke");
+    const swanLeft = e.target.closest("#swan-left");
+    const swanRight = e.target.closest("#swan-right");
     const pull = e.target.closest("#gacha-pull");
     const fortune = e.target.closest("[data-fortune]");
     const tale = e.target.closest("[data-tale]");
     const snap = e.target.closest("#snap-scene");
     const enterArcade = e.target.closest("#arcade-enter");
-    if (stroke) {
-      if (paddleX > 62 && paddleX < 86) {
-        paddleHits += 1;
-        if (paddleHits >= 3) {
-          cancelAnimationFrame(paddleFrame);
-          paddleFrame = 0;
-          finish("The swan comes back to the dock. The pond is quiet again.");
-        }
-      } else showToast("Paddle when the swan is near the dock.");
-      return;
-    }
+    if (swanLeft || swanRight) { nudgeSwan(swanLeft ? -1 : 1); return; }
     if (benchShow) { closeCard(); startHanabi(); return; }
     if (tale && state.storyOffer) { applyTale(Number(tale.dataset.tale)); renderCard(); return; }
     if (snap) { captureScene(); return; }
@@ -2071,6 +2111,12 @@ function bind() {
     } else if (beat) {
       if (Number(beat.dataset.beat) === rhythmStep) {
         rhythmHits += 1;
+        const hand = document.querySelector("#scene-art .usu-hand");
+        if (hand) {
+          hand.classList.remove("turn");
+          void hand.offsetWidth;
+          hand.classList.add("turn");
+        }
         if (rhythmHits >= 3) {
           clearTimeout(rhythmTimer);
           const m = missionById(cardPlace.mission);
