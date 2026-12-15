@@ -3,7 +3,7 @@
 const OSM_DATE = "2026-11-17";
 
 const START = { lat: 35.65888, lng: 139.7002 };
-const BOUNDS = { south: 35.598, west: 139.568, north: 35.736, east: 139.820 };
+const BOUNDS = { south: 35.598, west: 139.568, north: 35.775, east: 139.910 };
 
 const STATIONS = [
   { id: "st-shibuya", name: "Shibuya", nameJa: "渋谷", line: "JR Yamanote", lat: 35.65808, lng: 139.7017647, osm: "node/241896099" },
@@ -694,11 +694,11 @@ const MISSIONS = [
     id: "joya", secret: false, glyph: "torii", area: "Asakusa", areaJa: "浅草",
     title: "New Year bell", titleJa: "除夜の鐘",
     when: { month: 12, from: 31, to: 31 },
-    blurb: "Joya no kane at Senso-ji, the last night of the year.",
-    verb: "Listen", verbJa: "聴く", kind: "confirm",
-    prompt: "The bell is slower than the crowd.",
-    promptJa: "鐘", button: "Count a few", buttonJa: "数える",
-    reward: "You lose count in a friendly way. The year turns anyway."
+    blurb: "Joya no kane at Senso-ji. Strike when the glow reaches you. One hundred and eight.",
+    verb: "Listen", verbJa: "聴く", kind: "bell",
+    prompt: "Tap as the button glows. Four true strikes carry the count to 108.",
+    promptJa: "百八",
+    reward: "One hundred and eight. Your breath shows. The year turns."
   },
   {
     id: "yuzu-yu", secret: false, glyph: "bath", area: "Yanaka", areaJa: "谷中",
@@ -729,6 +729,73 @@ const MISSIONS = [
     prompt: "The trees are already lit. Tonight they feel closer.",
     promptJa: "中通り", button: "Walk through", buttonJa: "通り抜ける",
     reward: "You walk the length of the lights and turn around once."
+  },
+  {
+    id: "kiyosumi", secret: false, glyph: "tree", area: "Kiyosumi", areaJa: "清澄",
+    title: "Stepping stones", titleJa: "清澄庭園",
+    blurb: "Iso-watari across the pond at Kiyosumi Garden. Turtles and a heron keep their own pace.",
+    verb: "Hop", verbJa: "渡る", kind: "hop",
+    prompt: "Tap the stones in order. A miss sends you back to the first.",
+    promptJa: "磯渡り",
+    tipTitle: "Local tip",
+    tip: "Kiyosumi Garden is way/22562412. The stepping stones across the pond are the iso-watari. You cross them one at a time."
+  },
+  {
+    id: "hagoita", secret: false, glyph: "lane", area: "Asakusa", areaJa: "浅草",
+    title: "Battledore market", titleJa: "羽子板市",
+    when: { ranges: [{ month: 12, from: 17, to: 19 }] },
+    blurb: "Hagoita-ichi at Senso-ji. Decorated battledores, and a short rally.",
+    verb: "Play", verbJa: "打つ", kind: "hago",
+    prompt: "Return the shuttle when it is over your battledore. Three times, then keep one.",
+    promptJa: "羽根つき"
+  },
+  {
+    id: "osoji", secret: false, glyph: "lane", area: "Shibuya", areaJa: "渋谷",
+    title: "Year-end clean", titleJa: "大掃除",
+    when: { ranges: [{ month: 12, from: 26, to: 30 }] },
+    blurb: "Dust the shelf, wipe the window, shake the futon. A kadomatsu waits for the door.",
+    verb: "Tidy", verbJa: "掃く", kind: "ritual",
+    prompt: "The room is small. The clean is too.",
+    promptJa: "大掃除",
+    steps: [
+      { label: "棚", sub: "Dust" },
+      { label: "窓", sub: "Wipe" },
+      { label: "布団", sub: "Shake" }
+    ],
+    reward: "The room smells like sun. A kadomatsu stands at the door."
+  },
+  {
+    id: "shibamata", secret: false, glyph: "lane", area: "Shibamata", areaJa: "柴又",
+    title: "Taishakuten approach", titleJa: "帝釈天参道",
+    blurb: "The sando of Shibamata Taishakuten. Low shops, a smiling gate ahead.",
+    verb: "Walk", verbJa: "歩く", kind: "confirm",
+    prompt: "The street is for walking slowly.",
+    promptJa: "参道", button: "Walk the sando", buttonJa: "参道を",
+    reward: "The gate is chubby and red. The street smells like sweets.",
+    tipTitle: "Local tip",
+    tip: "The approach is way/60617043. Taishakuten itself is way/60617246, a short walk further. The street is a local shopping lane, not a stage set."
+  },
+  {
+    id: "dango", secret: false, glyph: "bowl", area: "Shibamata", areaJa: "柴又",
+    title: "Kusa dango", titleJa: "草だんご",
+    blurb: "Takagiya, the shop on the sando known for kusa dango.",
+    verb: "Buy", verbJa: "買う", kind: "confirm",
+    prompt: "Green, soft, and wrapped to walk with.",
+    promptJa: "高木屋", button: "Take a skewer", buttonJa: "一本",
+    reward: "The mugwort is gentle. You eat it before the gate.",
+    tipTitle: "Local tip",
+    tip: "Takagiya is node/1883572044 on the Taishakuten approach. Kusa dango is the sweet that shop is known for."
+  },
+  {
+    id: "yagiri", secret: true, glyph: "stream", area: "Shibamata", areaJa: "江戸川",
+    title: "Yagiri ferry", titleJa: "矢切の渡し",
+    blurb: "The little ferry across the Edogawa, a hidden hop from the sando.",
+    verb: "Cross", verbJa: "渡る", kind: "confirm",
+    prompt: "The boat is small. The river is wide enough.",
+    promptJa: "渡し", button: "Step aboard", buttonJa: "乗る",
+    reward: "One crossing. The far bank is quieter.",
+    tipTitle: "Local tip",
+    tip: "The Yagiri ferry entrance is node/771512708. It is a real passenger ferry on the Edogawa, not a theme ride."
   },
   {
     id: "monja", secret: false, glyph: "bowl", area: "Tsukishima", areaJa: "月島",
@@ -1017,6 +1084,13 @@ const EXTRA_PLACES = [
   { id: "xmas-seven", mission: "xmas-cake", name: "7-Eleven shortcake", nameJa: "セブンのケーキ", areaJa: "道玄坂", lat: 35.6583169, lng: 139.6998049, osm: "node/3745365123", radius: 34 },
   { id: "xmas-naka", mission: "xmas-lights", name: "Marunouchi eve lights", nameJa: "丸の内のイブ", areaJa: "丸の内", lat: 35.68146, lng: 139.76657, osm: "way/1359348116", radius: 55 },
   { id: "monja-street", mission: "monja", name: "Tsukishima Monja Street", nameJa: "月島もんじゃストリート", areaJa: "月島", lat: 35.66428, lng: 139.78246, osm: "node/10826682705", radius: 46 },
+  { id: "kiyosumi-garden", mission: "kiyosumi", name: "Kiyosumi Garden", nameJa: "清澄庭園", areaJa: "清澄", lat: 35.67986, lng: 139.79772, osm: "way/22562412", radius: 60 },
+  { id: "hagoita-ichi", mission: "hagoita", name: "Senso-ji hagoita", nameJa: "浅草寺の羽子板市", areaJa: "浅草", lat: 35.714736, lng: 139.79675, osm: "way/91008673", radius: 55 },
+  { id: "osoji-room", mission: "osoji", name: "Year-end clean", nameJa: "大掃除", areaJa: "渋谷", lat: 35.65955, lng: 139.70235, osm: "player-home", radius: 28 },
+  { id: "taishaku-sando", mission: "shibamata", name: "Taishakuten sando", nameJa: "帝釈天参道", areaJa: "柴又", lat: 35.75796, lng: 139.87707, osm: "way/60617043", radius: 50 },
+  { id: "takagiya", mission: "dango", name: "Takagiya", nameJa: "高木屋老舗", areaJa: "柴又", lat: 35.75776, lng: 139.87659, osm: "node/1883572044", radius: 28 },
+  { id: "taishakuten", mission: "shibamata", name: "Shibamata Taishakuten", nameJa: "柴又帝釈天", areaJa: "柴又", lat: 35.75842, lng: 139.87874, osm: "way/60617246", radius: 40 },
+  { id: "yagiri-ferry", mission: "yagiri", name: "Yagiri ferry", nameJa: "矢切の渡し", areaJa: "江戸川", lat: 35.76715, lng: 139.88663, osm: "node/771512708", radius: 40 },
   { id: "gigo5", mission: "arcade", name: "GiGO Akihabara 5", nameJa: "GiGO秋葉原5号館", areaJa: "秋葉原", lat: 35.6987515, lng: 139.770659, osm: "node/7656396948", radius: 40, repeat: true },
   { id: "kokoro", mission: "curry", name: "Curry Shokudo Kokoro", nameJa: "カレー食堂 心", areaJa: "下北沢", lat: 35.6634557, lng: 139.6685561, osm: "node/2494848052", radius: 36 },
   { id: "jetset", mission: "records", name: "Jet Set Records", nameJa: "ジェットセットレコード", areaJa: "下北沢", lat: 35.6631133, lng: 139.669242, osm: "node/11697102742", radius: 36 },

@@ -599,19 +599,21 @@ const SCENE_BUILDERS = {
       ${sign("餅つき")}`);
   },
   kotatsu() {
-    return stage("kotatsu", "#fff1df", "#f7e3c4", `
-      ${dressRoof(40, 30, 200, "#c45c4a")}
-      <rect x="80" y="90" width="240" height="140" fill="#f7efe4"/>
-      <rect x="300" y="300" width="360" height="28" rx="8" fill="#c4a35a"/>
-      <path d="M250 328 h460 v70 q-20 16 -40 0 q-20 16 -40 0 q-20 16 -40 0 q-20 16 -40 0 q-20 16 -40 0 q-20 16 -40 0 v-70z" fill="#e07a4a"/>
-      <circle cx="390" cy="292" r="12" fill="#f0a050"/>
-      <circle cx="418" cy="286" r="11" fill="#f0a050"/>
-      <rect x="500" y="270" width="28" height="22" rx="4" fill="#7eb6d4"/>
-      <ellipse cx="360" cy="360" rx="28" ry="16" fill="#fff6ea"/>
-      <circle cx="348" cy="348" r="10" fill="#ffe3cf"/>
-      <circle cx="220" cy="360" r="18" fill="#ffe3cf"/>
-      <circle cx="760" cy="350" r="16" fill="#ffe3cf"/>
-      ${hero(620, 470, 0.8)}
+    return stage("kotatsu", "#2a2438", "#e07a4a", `
+      <rect x="40" y="40" width="880" height="460" rx="8" fill="#f3e2cf"/>
+      <rect x="70" y="70" width="220" height="140" rx="6" fill="#9fd4f2"/>
+      <rect x="90" y="90" width="80" height="100" fill="#fff6ea" opacity=".7"/>
+      <ellipse class="steam" cx="150" cy="60" rx="14" ry="6" fill="#fff"/>
+      <rect x="360" y="250" width="280" height="22" rx="6" fill="#c4a35a"/>
+      <path d="M320 272 h360 v80 q-18 14 -36 0 q-18 14 -36 0 q-18 14 -36 0 q-18 14 -36 0 q-18 14 -36 0 q-18 14 -36 0 v-80z" fill="#e07a4a"/>
+      <ellipse cx="430" cy="330" rx="34" ry="16" fill="#fff6ea"/>
+      <circle cx="418" cy="318" r="11" fill="#ffe3cf"/>
+      <ellipse class="steam" cx="560" cy="230" rx="12" ry="6" fill="#fff"/>
+      <rect x="520" y="248" width="36" height="22" rx="4" fill="#7eb6d4"/>
+      <ellipse cx="250" cy="300" rx="28" ry="16" fill="#c45c4a"/>
+      <circle cx="236" cy="286" r="8" fill="#f0a050"/>
+      <circle cx="250" cy="284" r="8" fill="#f0a050"/>
+      <circle cx="264" cy="288" r="8" fill="#f0a050"/>
       ${sign("こたつ")}`);
   },
   arcade() {
@@ -746,6 +748,64 @@ const SCENE_BUILDERS = {
       <circle cx="700" cy="250" r="14" fill="#f0c84a"/>
       ${hero(680, 470, 0.85)}
       ${sign("ゆず湯")}`);
+  },
+  kiyosumi() {
+    return stage("kiyosumi", "#d7e8d4", "#8ec8ea", `
+      <rect x="0" y="240" width="960" height="180" fill="#7eb6d4"/>
+      <ellipse cx="220" cy="320" rx="22" ry="8" fill="#c4b8a8"/>
+      <ellipse cx="300" cy="300" rx="20" ry="8" fill="#b7a090"/>
+      <ellipse cx="380" cy="330" rx="22" ry="8" fill="#c4b8a8"/>
+      <ellipse cx="460" cy="300" rx="20" ry="8" fill="#b7a090"/>
+      <ellipse cx="140" cy="360" rx="16" ry="8" fill="#6fbf90"/>
+      <circle cx="132" cy="356" r="2" fill="#5c4652"/>
+      <path d="M620 250 q20 -30 8 0 q16 -24 4 6" fill="#fff" stroke="#5c4652"/>
+      ${hero(700, 460, 0.75)}
+      ${sign("清澄")}`);
+  },
+  hagoita() {
+    return stage("hagoita", "#fff1df", "#e15b5b", `
+      <rect x="80" y="160" width="120" height="160" rx="8" fill="#fff" stroke="#e15b5b" stroke-width="6"/>
+      <rect x="220" y="140" width="100" height="140" rx="8" fill="#f4b7c8"/>
+      <rect x="360" y="170" width="90" height="120" rx="8" fill="#ffe08a"/>
+      ${hero(680, 480, 0.85)}
+      ${sign("羽子板")}`);
+  },
+  osoji() {
+    return stage("osoji", "#fff6ea", "#f7e3c4", `
+      <rect x="60" y="60" width="840" height="400" fill="#f3e2cf"/>
+      <rect x="100" y="90" width="180" height="120" fill="#9fd4f2"/>
+      <rect x="480" y="200" width="200" height="16" fill="#c4a35a"/>
+      <rect x="500" y="280" width="140" height="36" rx="8" fill="#e07a4a"/>
+      ${hero(300, 460, 0.8)}
+      ${sign("掃除")}`);
+  },
+  shibamata() {
+    return stage("shibamata", "#fff1df", "#e15b5b", `
+      <rect x="200" y="80" width="280" height="28" rx="4" fill="#e15b5b"/>
+      <rect x="230" y="108" width="28" height="120" fill="#e15b5b"/>
+      <rect x="422" y="108" width="28" height="120" fill="#e15b5b"/>
+      <circle cx="300" cy="160" r="6" fill="#5c4652"/>
+      <circle cx="380" cy="160" r="6" fill="#5c4652"/>
+      <path d="M320 176 q20 12 40 0" fill="none" stroke="#c47a88" stroke-width="3"/>
+      ${hero(680, 480, 0.85)}
+      ${sign("帝釈天")}`);
+  },
+  dango() {
+    return stage("dango", "#e7f6ea", "#fff", `
+      ${dressRoof(80, 50, 220, "#6fbf90")}
+      <circle cx="360" cy="220" r="16" fill="#7dbe8a"/>
+      <circle cx="392" cy="220" r="16" fill="#8ed4a8"/>
+      <circle cx="424" cy="220" r="16" fill="#6fbf90"/>
+      <rect x="388" y="230" width="6" height="40" fill="#8a5a4a"/>
+      ${hero(660, 480, 0.85)}
+      ${sign("草だんご")}`);
+  },
+  yagiri() {
+    return stage("yagiri", "#d5ecff", "#8a5a4a", `
+      <rect x="0" y="260" width="960" height="120" fill="#7eb6d4"/>
+      <rect x="360" y="250" width="160" height="28" rx="8" fill="#c4a35a"/>
+      ${hero(200, 460, 0.8)}
+      ${sign("渡し")}`);
   },
   monja() {
     return stage("monja", "#fff1df", "#5c4652", `

@@ -299,12 +299,30 @@ button { cursor: pointer; }
 .paddle-pond { position: relative; height: 140px; margin: 8px 0; background: #8ec8ea; border-radius: 16px; overflow: hidden; }
 .paddle-pond .dock { position: absolute; right: 6%; top: 18%; width: 18%; height: 64%; background: rgba(255,255,255,.45); border-radius: 8px; }
 #swan-boat { position: absolute; left: 18%; top: 46%; width: 46px; height: 26px; border-radius: 40% 50% 50% 40%; background: #fff; color: #5c4652; font-size: 11px; display: grid; place-items: center; }
+.other-boat { position: absolute; width: 28px; height: 16px; border-radius: 10px; background: #fff6ea; border: 2px solid #e7c9a8; }
+.hago-lane { position: relative; height: 64px; margin: 8px 0; background: #fff6ea; border-radius: 16px; }
+#hago-bird { position: absolute; top: 16px; left: 12%; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 2px solid #e15b5b; display: grid; place-items: center; font-size: 12px; }
+.hago-pad { position: absolute; left: 42%; top: 8px; width: 22%; height: 48px; border-radius: 8px; background: #f4b7c8; }
+.stones { display: flex; gap: 8px; margin: 10px 0; }
+.stones button { width: 52px; height: 52px; border-radius: 50%; border: 0; background: #c4b8a8; font-weight: 700; }
+.stones button.on { background: #8ed4a8; }
+#bell-tap.lit { background: #ffe08a; }
 .paddle-lane { position: relative; height: 54px; margin: 8px 0; background: #d5ecff; border-radius: 16px; overflow: hidden; }
 .paddle-lane .dock { position: absolute; right: 8%; top: 8px; bottom: 8px; width: 18%; background: rgba(255,255,255,.55); border-radius: 8px; }
 #swan-boat { position: absolute; top: 12px; left: 12%; width: 42px; height: 28px; border-radius: 16px; background: #fff; color: #5c4652; font-size: 11px; display: grid; place-items: center; }
-#map.snowing .pin-marker::after {
-  content: ""; position: absolute; left: 18%; right: 18%; top: 2px; height: 7px;
-  background: #fff; border-radius: 8px; opacity: 0.9; pointer-events: none;
+#map.snowing .pin-marker::after,
+#map.snowing .landmark::after {
+  content: ""; position: absolute; left: 12%; right: 12%; top: -2px; height: 14px;
+  background: radial-gradient(ellipse at 50% 80%, #fff 55%, rgba(255,255,255,.15) 72%, transparent 74%);
+  filter: drop-shadow(0 2px 0 #e7f3fb);
+  pointer-events: none;
+}
+.pin-marker.door-pine::before {
+  content: ""; position: absolute; left: -2px; top: -10px; width: 16px; height: 18px; pointer-events: none; z-index: 3;
+  background:
+    linear-gradient(#2f6b45, #2f6b45) left/4px 14px no-repeat,
+    linear-gradient(#2f6b45, #2f6b45) right/4px 14px no-repeat,
+    linear-gradient(#e7c48a, #e7c48a) center 10px / 14px 3px no-repeat;
 }
 .loc-map { height: 148px; border-radius: 16px; overflow: hidden; margin: 6px 0 8px; border: 2px solid #f3d5e0; }
 .loc-pin { width: 18px; height: 18px; border-radius: 50%; background: #f28aaa; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(242, 138, 170, .28); }

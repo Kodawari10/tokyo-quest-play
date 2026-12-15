@@ -142,8 +142,9 @@ const state = {
   rally: [],
   moodDate: "",
   datePick: "",
-  snow: false,
-  energy: 3,
+    snow: false,
+    doorPine: false,
+    energy: 3,
   energySpent: 0
 };
 
@@ -292,6 +293,7 @@ function save() {
     snow: !!state.snow,
     snowHold: state.snowHold == null ? null : !!state.snowHold,
     snowHoldDate: state.snowHoldDate || "",
+    doorPine: !!state.doorPine,
     energy: state.energy == null ? 3 : state.energy,
     energySpent: state.energySpent || 0
   };
@@ -517,6 +519,7 @@ function buildMarkers() {
     const el = document.createElement("button");
     el.type = "button";
     el.className = "pin-marker";
+    el.dataset.place = p.id;
     const art = (HOUSE[m.glyph] || HOUSE.lane)();
     el.innerHTML = `<div class="${cls}">${pinCat(m)}<em class="pin-tag">${esc(p.nameJa)}</em>${art}</div>`;
     el.addEventListener("click", (ev) => {
@@ -885,7 +888,10 @@ function applySky() {
   if (map && map.getLayer("roof-snow")) map.setPaintProperty("roof-snow", "fill-opacity", snowOn ? 0.55 : 0);
   if (map && map.getLayer("roof-rim")) map.setPaintProperty("roof-rim", "line-opacity", snowOn ? 0.95 : 0);
   const decor = inWhen({ ranges: [{ month: 12, from: 26, to: 31 }, { month: 1, from: 1, to: 7 }] });
-  document.querySelectorAll(".pin-marker").forEach((pin) => pin.classList.toggle("kadomatsu", decor));
+  document.querySelectorAll(".pin-marker").forEach((pin) => {
+    pin.classList.toggle("kadomatsu", decor);
+    pin.classList.toggle("door-pine", !!state.doorPine && pin.dataset.place === "my-room");
+  });
   ["dawn", "noon", "gold", "dusk", "night"].forEach((name) => el.classList.toggle("sky-" + name, name === sky));
   const season = seasonId();
   ["sakura", "natsu", "momiji", "fuyu"].forEach((s) => {
@@ -1667,6 +1673,10 @@ function stopMinis() {
   cancelAnimationFrame(performerFrame);
   cancelAnimationFrame(paddleFrame);
   paddleFrame = 0;
+  cancelAnimationFrame(hagoFrame);
+  hagoFrame = 0;
+  clearInterval(bellTimer);
+  bellTimer = 0;
 }
 function closeCard() {
   const place = cardPlace;
@@ -1753,7 +1763,7 @@ function renderCard() {
     requestAnimationFrame(runRhythm);
   } else if (m.kind === "paddle") {
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
-      <div class="paddle-pond"><i class="dock"></i><div id="swan-boat">白鳥</div></div>
+      <div class="paddle-pond"><i class="dock"></i><div id="swan-boat">白鳥</div><div class="other-boat" id="boat-a"></div><div class="other-boat" id="boat-b"></div></div>
       <div class="row-actions"><button class="btn" id="swan-left" type="button">左</button><button class="btn" id="swan-right" type="button">右</button></div>`;
     boatX = 18;
     boatY = 48;
@@ -1762,6 +1772,28 @@ function renderCard() {
     boatHead = 0.2;
     swanDock = 0;
     requestAnimationFrame(runPaddle);
+  } else if (m.kind === "hago") {
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <div class="hago-lane"><div id="hago-bird">羽</div><i class="hago-pad"></i></div>
+      <button class="btn primary" id="hago-hit" type="button" style="width:100%">打つ Return it</button>`;
+    hagoX = 12;
+    hagoDir = 1;
+    hagoHits = 0;
+    requestAnimationFrame(runHago);
+  } else if (m.kind === "bell") {
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <p id="bell-count" class="ja">0 / 108</p>
+      <button class="btn primary" id="bell-tap" type="button" style="width:100%">つく Strike as it glows</button>`;
+    requestAnimationFrame(runBell);
+  } else if (m.kind === "hop") {
+    hopStep = 0;
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <div class="stones">
+        <button type="button" data-hop="0">一</button>
+        <button type="button" data-hop="1">二</button>
+        <button type="button" data-hop="2">三</button>
+        <button type="button" data-hop="3">四</button>
+      </div>`;
   } else if (m.kind === "arcade") {
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
       <button class="btn primary" id="arcade-enter" style="width:100%">${esc(m.buttonJa || "入る")} ${esc(m.button || "Enter")}</button>`;
@@ -1872,10 +1904,20 @@ let boatVx = 0.15;
 let boatVy = 0;
 let boatHead = 0.2;
 let swanDock = 0;
+const pondBoats = [
+  { id: "boat-a", x: 34, y: 30, vx: 0.06, vy: 0.03 },
+  { id: "boat-b", x: 50, y: 66, vx: -0.05, vy: -0.025 }
+];
 function nudgeSwan(dir) {
   boatHead += dir * 0.45;
   boatVx += Math.cos(boatHead) * 0.16;
   boatVy += Math.sin(boatHead) * 0.12;
+}
+function bouncePair(ax, ay, avx, avy, bx, by) {
+  const dx = ax - bx;
+  const dy = ay - by;
+  if (dx * dx + dy * dy > 140) return null;
+  return { x: dx * 0.05, y: dy * 0.05 };
 }
 function runPaddle() {
   const boat = document.getElementById("swan-boat");
@@ -1884,13 +1926,31 @@ function runPaddle() {
   boatVy *= 0.985;
   boatX += boatVx;
   boatY += boatVy;
-  if (boatX < 8 || boatX > 86) boatVx *= -0.45;
-  if (boatY < 16 || boatY > 78) boatVy *= -0.45;
+  let bumped = false;
+  if (boatX < 8 || boatX > 86) { boatVx *= -0.6; bumped = true; }
+  if (boatY < 16 || boatY > 78) { boatVy *= -0.6; bumped = true; }
   boatX = Math.max(8, Math.min(86, boatX));
   boatY = Math.max(16, Math.min(78, boatY));
+  for (let i = 0; i < pondBoats.length; i++) {
+    const o = pondBoats[i];
+    o.x += o.vx;
+    o.y += o.vy;
+    if (o.x < 10 || o.x > 78) o.vx *= -1;
+    if (o.y < 18 || o.y > 76) o.vy *= -1;
+    const push = bouncePair(boatX, boatY, boatVx, boatVy, o.x, o.y);
+    if (push) {
+      boatVx += push.x;
+      boatVy += push.y;
+      o.vx -= push.x * 0.6;
+      o.vy -= push.y * 0.6;
+      bumped = true;
+    }
+    const el = document.getElementById(o.id);
+    if (el) { el.style.left = o.x + "%"; el.style.top = o.y + "%"; }
+  }
   boat.style.left = boatX + "%";
   boat.style.top = boatY + "%";
-  boat.style.transform = "rotate(" + (boatHead * 28) + "deg)";
+  boat.style.transform = "rotate(" + (boatHead * 28) + "deg)" + (bumped ? " scale(1.12, 0.88)" : "");
   if (boatX > 68 && Math.abs(boatVx) < 0.45 && Math.abs(boatVy) < 0.45) swanDock += 1;
   else swanDock = Math.max(0, swanDock - 0.2);
   if (swanDock >= 24) {
@@ -1900,6 +1960,32 @@ function runPaddle() {
   }
   paddleFrame = requestAnimationFrame(runPaddle);
 }
+let hagoFrame = 0;
+let hagoX = 12;
+let hagoDir = 1;
+let hagoHits = 0;
+function runHago() {
+  const bird = document.getElementById("hago-bird");
+  if (!bird) { hagoFrame = 0; return; }
+  hagoX += hagoDir * 1.15;
+  if (hagoX > 88 || hagoX < 8) hagoDir *= -1;
+  bird.style.left = hagoX + "%";
+  hagoFrame = requestAnimationFrame(runHago);
+}
+let bellTimer = 0;
+let bellLit = false;
+let bellN = 0;
+function runBell() {
+  clearInterval(bellTimer);
+  bellN = 0;
+  bellLit = false;
+  bellTimer = setInterval(() => {
+    bellLit = !bellLit;
+    const btn = document.getElementById("bell-tap");
+    if (btn) btn.classList.toggle("lit", bellLit);
+  }, 380);
+}
+let hopStep = 0;
 function runRhythm() {
   const buttons = [...document.querySelectorAll("[data-beat]")];
   if (!buttons.length) return;
@@ -2027,6 +2113,8 @@ function finish(detailLine) {
   }
   if (m.id === "alley-sento") giveToy({ id: "tenugui", name: "Bath towel", nameJa: "手ぬぐい" });
   if (m.id === "yuzu-yu") giveToy({ id: "kabocha", name: "Kabocha", nameJa: "かぼちゃ" });
+  if (m.id === "hagoita") giveToy({ id: "hagoita", name: "Battledore", nameJa: "羽子板" });
+  if (m.id === "osoji") state.doorPine = true;
   if (m.id === "suwa-cats") giveToy({ id: "cat-bell", name: "Cat bell", nameJa: "猫の鈴" });
   if (festHit === "done") showFestival();
   else if (festHit === "lantern") showToast("提灯 " + festivalNow().progress + "/3");
@@ -2088,12 +2176,52 @@ function bind() {
     const beat = e.target.closest("[data-beat]");
     const swanLeft = e.target.closest("#swan-left");
     const swanRight = e.target.closest("#swan-right");
+    const hagoHit = e.target.closest("#hago-hit");
+    const bellTap = e.target.closest("#bell-tap");
+    const hop = e.target.closest("[data-hop]");
     const pull = e.target.closest("#gacha-pull");
     const fortune = e.target.closest("[data-fortune]");
     const tale = e.target.closest("[data-tale]");
     const snap = e.target.closest("#snap-scene");
     const enterArcade = e.target.closest("#arcade-enter");
     if (swanLeft || swanRight) { nudgeSwan(swanLeft ? -1 : 1); return; }
+    if (hagoHit) {
+      if (hagoX > 40 && hagoX < 64) {
+        hagoHits += 1;
+        hagoDir *= -1;
+        if (hagoHits >= 3) {
+          cancelAnimationFrame(hagoFrame);
+          hagoFrame = 0;
+          finish("The shuttle comes back three times. You keep the battledore.");
+        }
+      } else showToast("Wait until the shuttle is over the battledore.");
+      return;
+    }
+    if (bellTap) {
+      if (!bellLit) { showToast("The glow has not reached you."); return; }
+      bellN = Math.min(108, bellN + 27);
+      const label = document.getElementById("bell-count");
+      if (label) label.textContent = bellN + " / 108";
+      if (bellN >= 108) {
+        clearInterval(bellTimer);
+        bellTimer = 0;
+        finish("One hundred and eight. Your breath shows. The year turns.");
+      }
+      return;
+    }
+    if (hop) {
+      const n = Number(hop.dataset.hop);
+      if (n === hopStep) {
+        hop.classList.add("on");
+        hopStep += 1;
+        if (hopStep >= 4) finish("All four stones. The turtles do not look up.");
+      } else {
+        hopStep = 0;
+        document.querySelectorAll("[data-hop]").forEach((b) => b.classList.remove("on"));
+        showToast("Back to the first stone.");
+      }
+      return;
+    }
     if (benchShow) { closeCard(); startHanabi(); return; }
     if (tale && state.storyOffer) { applyTale(Number(tale.dataset.tale)); renderCard(); return; }
     if (snap) { captureScene(); return; }
@@ -2731,6 +2859,7 @@ function bootSelect() {
     state.moodDate = "";
     state.datePick = "";
     state.snow = false;
+    state.doorPine = false;
     state.energy = 3;
     state.energySpent = 0;
     save();
@@ -2782,6 +2911,7 @@ function bootSelect() {
       snow: !!data.snow,
       snowHold: data.snowHold == null ? null : !!data.snowHold,
       snowHoldDate: data.snowHoldDate || "",
+      doorPine: !!data.doorPine,
       energy: data.energy == null ? 3 : data.energy,
       energySpent: data.energySpent || 0
     });
