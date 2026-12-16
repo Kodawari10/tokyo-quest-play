@@ -157,6 +157,9 @@ let idleFor = 0;
 let walkEase = 0;
 let photoMode = false;
 let photoFilter = "warm";
+let photoFrame = "washi";
+let photoMarks = [];
+let photoDated = true;
 let restPose = "";
 let wakeUntil = 0;
 let saveTimer = 0;
@@ -537,6 +540,27 @@ function buildMarkers() {
   }
 }
 
+let drawRatio = 0;
+let lastJump = 0;
+let walkQuiet = false;
+function syncDrawCost(moving) {
+  if (!map) return;
+  const narrow = window.innerWidth < 520;
+  if (typeof map.setPixelRatio === "function") {
+    const next = narrow && moving ? 0.65 : (narrow ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    if (next !== drawRatio) {
+      drawRatio = next;
+      try { map.setPixelRatio(next); } catch (err) { /* older maps keep the boot ratio */ }
+    }
+  }
+  if (!narrow || walkQuiet === moving) return;
+  walkQuiet = moving;
+  const hide = moving || map.getZoom() < 15;
+  ["park-name", "road-path", "water-name"].forEach((id) => {
+    if (!map.getLayer(id)) return;
+    map.setLayoutProperty(id, "visibility", hide ? "none" : "visible");
+  });
+}
 function step(dt) {
   if (!map) return;
   maybeWeather();
@@ -566,6 +590,7 @@ function step(dt) {
   if (atRed) { vx = 0; vy = 0; }
   const moving = !!(vx || vy);
   walkEase = moving ? Math.min(1, walkEase + dt * 2.4) : Math.max(0, walkEase - dt * 3.2);
+  syncDrawCost(moving);
   if (moving) {
     let speed = ((state.hurry || state.keys.hurry) ? HURRY : WALK) * Math.max(0.15, walkEase);
     if ((state.energy ?? 3) <= 0) speed *= 0.7;
@@ -574,7 +599,13 @@ function step(dt) {
     state.lng += (vx * speed * dt) / mLng(state.lat);
     clamp();
     if (Math.abs(vx) > 0.25) state.facing = vx > 0 ? 1 : -1;
-    if (!state.userPanned) map.jumpTo({ center: [state.lng, state.lat] });
+    if (!state.userPanned) {
+      const now = performance.now();
+      if (window.innerWidth >= 520 || now - lastJump > 48) {
+        map.jumpTo({ center: [state.lng, state.lat] });
+        lastJump = now;
+      }
+    }
     state.walked += speed * dt;
     const spent = Math.floor(state.walked / 450);
     if (spent > (state.energySpent || 0)) {
@@ -885,8 +916,9 @@ function applySky() {
   const snowOn = snowingNow();
   state.snow = snowOn;
   el.classList.toggle("snowing", snowOn);
-  if (map && map.getLayer("roof-snow")) map.setPaintProperty("roof-snow", "fill-opacity", snowOn ? 0.55 : 0);
+  if (map && map.getLayer("roof-snow")) map.setPaintProperty("roof-snow", "fill-opacity", snowOn ? 0.72 : 0);
   if (map && map.getLayer("roof-rim")) map.setPaintProperty("roof-rim", "line-opacity", snowOn ? 0.95 : 0);
+  if (map && map.getLayer("roof-ridge")) map.setPaintProperty("roof-ridge", "line-opacity", snowOn ? 0.88 : 0);
   const decor = inWhen({ ranges: [{ month: 12, from: 26, to: 31 }, { month: 1, from: 1, to: 7 }] });
   document.querySelectorAll(".pin-marker").forEach((pin) => {
     pin.classList.toggle("kadomatsu", decor);
@@ -963,6 +995,12 @@ function syncZoomChrome() {
   const el = document.getElementById("map");
   if (!el || !map) return;
   el.classList.toggle("named", map.getZoom() >= 15.4);
+  const hush = window.innerWidth < 520 && map.getZoom() < 15;
+  ["road-path", "park-name"].forEach((id) => {
+    if (!map.getLayer(id)) return;
+    const vis = hush ? "none" : "visible";
+    if (map.getLayoutProperty(id, "visibility") !== vis) map.setLayoutProperty(id, "visibility", vis);
+  });
   syncLandmarks();
   if (typeof syncTown === "function") syncTown();
 }
@@ -1160,6 +1198,16 @@ function startHanabi() {
       fig.innerHTML = personSvg("yukata", yukataColors[i % yukataColors.length]);
       bank.appendChild(fig);
     }
+    if (!bank.querySelector(".stall")) {
+      const left = document.createElement("span");
+      left.className = "stall left";
+      left.textContent = "屋台";
+      const right = document.createElement("span");
+      right.className = "stall right";
+      right.textContent = "りんご飴";
+      bank.appendChild(left);
+      bank.appendChild(right);
+    }
   }
   if (map) {
     state.userPanned = true;
@@ -1216,7 +1264,7 @@ function startHanabi() {
     if (now > ends) { stopHanabi(); return; }
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    const dpr = Math.min(1.25, window.devicePixelRatio || 1);
+    const dpr = window.innerWidth < 520 ? 1 : Math.min(1.25, window.devicePixelRatio || 1);
     const pw = Math.floor(w * dpr);
     const ph = Math.floor(h * dpr);
     if (canvas.width !== pw || canvas.height !== ph) {
@@ -1229,7 +1277,8 @@ function startHanabi() {
     ctx.fillRect(0, 0, w, h);
     if (now - waterAt > 500) { sampleRiver(); waterAt = now; }
     const waterY = h * 0.58;
-    if (now >= nextBoom && hanabiSparks.length < 70) {
+    const sparkCap = window.innerWidth < 520 ? 36 : 64;
+    if (now >= nextBoom && hanabiSparks.length < sparkCap) {
       let x = w * (0.16 + Math.random() * 0.68);
       let y = h * (0.08 + Math.random() * 0.26);
       let reflectY = waterY;
@@ -1242,12 +1291,16 @@ function startHanabi() {
         onRiver = true;
       }
       const color = colors[(Math.random() * colors.length) | 0];
-      for (let i = 0; i < 12; i++) {
-        const a = (Math.PI * 2 * i) / 12;
+      const shape = (now / 900) % 3 | 0;
+      const count = window.innerWidth < 520 ? 8 : 12;
+      for (let i = 0; i < count; i++) {
+        const turn = shape === 2 ? Math.PI + (Math.PI * i) / count : (Math.PI * 2 * i) / count;
         const sp = 28 + (i % 3) * 16;
-        hanabiSparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color: color, reflectY: reflectY, spawnY: y, onRiver: onRiver });
+        const spark = { x: x, y: y, vx: Math.cos(turn) * sp, vy: Math.sin(turn) * sp, life: 1, color: color, reflectY: reflectY, spawnY: y, onRiver: onRiver };
+        if (shape === 1) { spark.vy = Math.abs(spark.vy) + 20; spark.life = 1.15; }
+        hanabiSparks.push(spark);
       }
-      hanabiSparks.push({ x: x, y: y, vx: 40, vy: 0, life: 1, color: color, ring: true, reflectY: reflectY, spawnY: y, onRiver: onRiver });
+      if (shape !== 1) hanabiSparks.push({ x: x, y: y, vx: 40, vy: 0, life: 1, color: color, ring: true, reflectY: reflectY, spawnY: y, onRiver: onRiver });
       nextBoom = now + 700 + Math.random() * 450;
     }
     for (let i = hanabiSparks.length - 1; i >= 0; i--) {
@@ -1535,17 +1588,34 @@ function snapMap(download) {
   }
   else { ctx.fillStyle = "rgba(18, 26, 58, 0.32)"; ctx.fillRect(0, 0, w, h); }
   const finish = () => {
-    ctx.strokeStyle = "#f4b7c8";
-    ctx.lineWidth = 14;
+    if (photoFrame === "lantern") {
+      ctx.fillStyle = "rgba(255, 176, 90, 0.16)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#e15b5b";
+      ctx.fillRect(w * 0.08, 12, 12, 26);
+      ctx.fillRect(w * 0.86, 12, 12, 26);
+    }
+    ctx.strokeStyle = photoFrame === "washi" ? "#e7c9a8" : "#f4b7c8";
+    ctx.lineWidth = photoFrame === "washi" ? 18 : 14;
     ctx.strokeRect(10, 10, w - 20, h - 20);
+    if (photoFrame === "washi") {
+      ctx.strokeStyle = "#f4b7c8";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(20, 20, w - 40, h - 40);
+    }
     ctx.fillStyle = "#e07a96";
-    ctx.font = "32px sans-serif";
-    ctx.fillText("♥", 22, 52);
-    ctx.fillText("♥", w - 52, h - 22);
+    ctx.font = "28px sans-serif";
+    const marks = photoMarks.length ? photoMarks : ["heart"];
+    marks.forEach((id, i) => ctx.fillText(id === "mikan" ? "柑" : "♥", 24 + i * 34, h - 28));
+    if (photoDated) {
+      ctx.fillStyle = "#5c4652";
+      ctx.font = "16px sans-serif";
+      ctx.fillText(dateKey(), 24, 36);
+    }
     let data = "";
     try { data = canvas.toDataURL("image/png"); } catch (err) { showToast("This map picture could not be kept."); return; }
     if (!state.photos) state.photos = [];
-    state.photos.unshift({ shot: data, stickers: [{ id: "heart" }], at: Date.now(), kind: "map", filter: photoFilter });
+    state.photos.unshift({ shot: data, stickers: marks.map((id) => ({ id: id })), at: Date.now(), kind: "map", filter: photoFilter, frame: photoFrame, dated: photoDated });
     state.photos = state.photos.slice(0, 8);
     save();
     showToast("地図の写真を残した。");
@@ -1677,6 +1747,10 @@ function stopMinis() {
   hagoFrame = 0;
   clearInterval(bellTimer);
   bellTimer = 0;
+  cancelAnimationFrame(ferryFrame);
+  ferryFrame = 0;
+  cancelAnimationFrame(hopFrame);
+  hopFrame = 0;
 }
 function closeCard() {
   const place = cardPlace;
@@ -1763,7 +1837,7 @@ function renderCard() {
     requestAnimationFrame(runRhythm);
   } else if (m.kind === "paddle") {
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
-      <div class="paddle-pond"><i class="dock"></i><div id="swan-boat">白鳥</div><div class="other-boat" id="boat-a"></div><div class="other-boat" id="boat-b"></div></div>
+      <div class="paddle-pond"><svg class="pond-shore" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="19.5,14 24,10.8 35.6,6.9 47.6,29.6 56,42.9 67.6,61.2 76.2,76 87.3,87.2 93.1,90.8 84.8,93.1 76.4,89.9 69.4,79 60.3,66.1 51.9,57.6 40.5,59.3 29.7,57.4 17.2,56 8.6,54.6 11.6,57 9.6,48.4 8.8,52.6 6.9,45.9 9.2,39.7" fill="#8ec8ea"/></svg><i class="dock"></i><div id="swan-boat">白鳥</div><div class="other-boat" id="boat-a"></div><div class="other-boat" id="boat-b"></div></div>
       <div class="row-actions"><button class="btn" id="swan-left" type="button">左</button><button class="btn" id="swan-right" type="button">右</button></div>`;
     boatX = 18;
     boatY = 48;
@@ -1772,10 +1846,23 @@ function renderCard() {
     boatHead = 0.2;
     swanDock = 0;
     requestAnimationFrame(runPaddle);
+  } else if (m.kind === "ferry") {
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <div class="ferry-river"><i class="ferry-far"></i><div id="ferry-boat">舟</div></div>
+      <div class="row-actions"><button class="btn" id="ferry-left" type="button">左</button><button class="btn" id="ferry-right" type="button">右</button></div>`;
+    ferryX = 50;
+    ferryY = 78;
+    ferrySteer = 0;
+    ferrySplash = 0;
+    requestAnimationFrame(runFerry);
+  } else if (m.kind === "sumida") {
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <button class="btn primary" id="watch-sumida" type="button" style="width:100%">花火を見る</button>
+      <button class="btn" data-confirm type="button" style="width:100%">夕景をしまう Keep the dusk</button>`;
   } else if (m.kind === "hago") {
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
-      <div class="hago-lane"><div id="hago-bird">羽</div><i class="hago-pad"></i></div>
-      <button class="btn primary" id="hago-hit" type="button" style="width:100%">打つ Return it</button>`;
+      <div class="hago-lane"><i class="hago-pad mine"></i><div id="hago-bird">羽</div><i class="hago-pad partner" id="hago-partner"></i></div>
+      <button class="btn primary" id="hago-hit" type="button" style="width:100%">打つ Your side</button>`;
     hagoX = 12;
     hagoDir = 1;
     hagoHits = 0;
@@ -1783,17 +1870,17 @@ function renderCard() {
   } else if (m.kind === "bell") {
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
       <p id="bell-count" class="ja">0 / 108</p>
-      <button class="btn primary" id="bell-tap" type="button" style="width:100%">つく Strike as it glows</button>`;
+      <div class="row-actions"><button class="btn primary" id="bell-tap" type="button">つく One</button><button class="btn" id="bell-quick" type="button">連打 Twelve</button></div>`;
     requestAnimationFrame(runBell);
   } else if (m.kind === "hop") {
-    hopStep = 0;
+    hopN = 0;
+    hopMiss = 0;
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
-      <div class="stones">
-        <button type="button" data-hop="0">一</button>
-        <button type="button" data-hop="1">二</button>
-        <button type="button" data-hop="2">三</button>
-        <button type="button" data-hop="3">四</button>
-      </div>`;
+      <div class="hop-lane"><i class="zone"></i><i id="hop-dot"></i></div>
+      <p id="hop-count">0 / 4</p>
+      <p id="hop-wet" hidden>びしょびしょ</p>
+      <button class="btn primary" id="hop-jump" type="button" style="width:100%">跳ぶ Jump</button>`;
+    requestAnimationFrame(runHop);
   } else if (m.kind === "arcade") {
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
       <button class="btn primary" id="arcade-enter" style="width:100%">${esc(m.buttonJa || "入る")} ${esc(m.button || "Enter")}</button>`;
@@ -1906,8 +1993,31 @@ let boatHead = 0.2;
 let swanDock = 0;
 const pondBoats = [
   { id: "boat-a", x: 34, y: 30, vx: 0.06, vy: 0.03 },
-  { id: "boat-b", x: 50, y: 66, vx: -0.05, vy: -0.025 }
+  { id: "boat-b", x: 40, y: 55, vx: -0.05, vy: -0.025 }
 ];
+const POND_SHORE = [[19.5, 14], [24, 10.8], [35.6, 6.9], [47.6, 29.6], [56, 42.9], [67.6, 61.2], [76.2, 76], [87.3, 87.2], [93.1, 90.8], [84.8, 93.1], [76.4, 89.9], [69.4, 79], [60.3, 66.1], [51.9, 57.6], [40.5, 59.3], [29.7, 57.4], [17.2, 56], [8.6, 54.6], [11.6, 57], [9.6, 48.4], [8.8, 52.6], [6.9, 45.9], [9.2, 39.7]];
+function pointInPond(x, y) {
+  let inside = false;
+  for (let i = 0, j = POND_SHORE.length - 1; i < POND_SHORE.length; j = i++) {
+    const xi = POND_SHORE[i][0];
+    const yi = POND_SHORE[i][1];
+    const xj = POND_SHORE[j][0];
+    const yj = POND_SHORE[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-6) + xi) inside = !inside;
+  }
+  return inside;
+}
+function pullIntoPond(x, y) {
+  let px = x;
+  let py = y;
+  let guard = 0;
+  while (!pointInPond(px, py) && guard < 8) {
+    px += (45 - px) * 0.4;
+    py += (42 - py) * 0.4;
+    guard += 1;
+  }
+  return { x: px, y: py };
+}
 function nudgeSwan(dir) {
   boatHead += dir * 0.45;
   boatVx += Math.cos(boatHead) * 0.16;
@@ -1927,16 +2037,25 @@ function runPaddle() {
   boatX += boatVx;
   boatY += boatVy;
   let bumped = false;
-  if (boatX < 8 || boatX > 86) { boatVx *= -0.6; bumped = true; }
-  if (boatY < 16 || boatY > 78) { boatVy *= -0.6; bumped = true; }
-  boatX = Math.max(8, Math.min(86, boatX));
-  boatY = Math.max(16, Math.min(78, boatY));
+  if (!pointInPond(boatX, boatY)) {
+    const back = pullIntoPond(boatX, boatY);
+    boatVx *= -0.55;
+    boatVy *= -0.55;
+    boatX = back.x;
+    boatY = back.y;
+    bumped = true;
+  }
   for (let i = 0; i < pondBoats.length; i++) {
     const o = pondBoats[i];
     o.x += o.vx;
     o.y += o.vy;
-    if (o.x < 10 || o.x > 78) o.vx *= -1;
-    if (o.y < 18 || o.y > 76) o.vy *= -1;
+    if (!pointInPond(o.x, o.y)) {
+      const back = pullIntoPond(o.x, o.y);
+      o.vx *= -1;
+      o.vy *= -1;
+      o.x = back.x;
+      o.y = back.y;
+    }
     const push = bouncePair(boatX, boatY, boatVx, boatVy, o.x, o.y);
     if (push) {
       boatVx += push.x;
@@ -1951,7 +2070,7 @@ function runPaddle() {
   boat.style.left = boatX + "%";
   boat.style.top = boatY + "%";
   boat.style.transform = "rotate(" + (boatHead * 28) + "deg)" + (bumped ? " scale(1.12, 0.88)" : "");
-  if (boatX > 68 && Math.abs(boatVx) < 0.45 && Math.abs(boatVy) < 0.45) swanDock += 1;
+  if (boatX > 72 && boatY > 74 && Math.abs(boatVx) < 0.5 && Math.abs(boatVy) < 0.5) swanDock += 1;
   else swanDock = Math.max(0, swanDock - 0.2);
   if (swanDock >= 24) {
     paddleFrame = 0;
@@ -1960,6 +2079,39 @@ function runPaddle() {
   }
   paddleFrame = requestAnimationFrame(runPaddle);
 }
+let ferryFrame = 0;
+let ferryX = 50;
+let ferryY = 78;
+let ferrySteer = 0;
+let ferrySplash = 0;
+function nudgeFerry(dir) { ferrySteer = dir; }
+function runFerry() {
+  const boat = document.getElementById("ferry-boat");
+  if (!boat) { ferryFrame = 0; return; }
+  ferryY -= 0.42;
+  ferryX += ferrySteer * 0.7 + Math.sin(ferryY * 0.35) * 0.18;
+  ferrySteer *= 0.9;
+  if (ferryX < 16 || ferryX > 84) {
+    ferrySplash += 1;
+    ferryX = ferryX < 16 ? 24 : 76;
+    ferryY = Math.min(82, ferryY + 12);
+    boat.classList.add("wet");
+    if (ferrySplash >= 3) {
+      ferryX = 50;
+      ferryY = 78;
+      ferrySplash = 0;
+      showToast("The current sent you back to the near bank.");
+    }
+  } else boat.classList.remove("wet");
+  boat.style.left = ferryX + "%";
+  boat.style.top = ferryY + "%";
+  if (ferryY <= 12) {
+    ferryFrame = 0;
+    finish("The far bank. The boatman ties up without a word.");
+    return;
+  }
+  ferryFrame = requestAnimationFrame(runFerry);
+}
 let hagoFrame = 0;
 let hagoX = 12;
 let hagoDir = 1;
@@ -1967,8 +2119,16 @@ let hagoHits = 0;
 function runHago() {
   const bird = document.getElementById("hago-bird");
   if (!bird) { hagoFrame = 0; return; }
-  hagoX += hagoDir * 1.15;
-  if (hagoX > 88 || hagoX < 8) hagoDir *= -1;
+  hagoX += hagoDir * 1.2;
+  const partner = document.getElementById("hago-partner");
+  if (hagoX > 76) {
+    hagoDir = -1;
+    if (partner) partner.classList.add("swing");
+  }
+  if (hagoX < 12) {
+    hagoDir = 1;
+    if (partner) partner.classList.remove("swing");
+  }
   bird.style.left = hagoX + "%";
   hagoFrame = requestAnimationFrame(runHago);
 }
@@ -1986,6 +2146,24 @@ function runBell() {
   }, 380);
 }
 let hopStep = 0;
+let hopFrame = 0;
+let hopN = 0;
+let hopMiss = 0;
+function runHop() {
+  const dot = document.getElementById("hop-dot");
+  if (!dot) { hopFrame = 0; return; }
+  const t0 = performance.now();
+  const loop = (now) => {
+    const live = document.getElementById("hop-dot");
+    if (!live) { hopFrame = 0; return; }
+    const phase = ((now - t0) % 1400) / 1400;
+    const x = phase < 0.5 ? phase * 2 : (1 - phase) * 2;
+    live.style.left = (6 + x * 78) + "%";
+    live.dataset.x = String(x);
+    hopFrame = requestAnimationFrame(loop);
+  };
+  hopFrame = requestAnimationFrame(loop);
+}
 function runRhythm() {
   const buttons = [...document.querySelectorAll("[data-beat]")];
   if (!buttons.length) return;
@@ -2115,6 +2293,13 @@ function finish(detailLine) {
   if (m.id === "yuzu-yu") giveToy({ id: "kabocha", name: "Kabocha", nameJa: "かぼちゃ" });
   if (m.id === "hagoita") giveToy({ id: "hagoita", name: "Battledore", nameJa: "羽子板" });
   if (m.id === "osoji") state.doorPine = true;
+  if (m.id === "oden" || m.id === "taiyaki-oji" || m.id === "amazake") {
+    state.emote = "♪";
+    paintCharacter();
+  }
+  if (done("oden") && done("taiyaki-oji") && done("amazake") && !(state.toys || []).some((t) => t.id === "crawl-mug")) {
+    giveToy({ id: "crawl-mug", name: "Warm crawl", nameJa: "あったか巡り" });
+  }
   if (m.id === "suwa-cats") giveToy({ id: "cat-bell", name: "Cat bell", nameJa: "猫の鈴" });
   if (festHit === "done") showFestival();
   else if (festHit === "lantern") showToast("提灯 " + festivalNow().progress + "/3");
@@ -2176,30 +2361,36 @@ function bind() {
     const beat = e.target.closest("[data-beat]");
     const swanLeft = e.target.closest("#swan-left");
     const swanRight = e.target.closest("#swan-right");
+    const ferryLeft = e.target.closest("#ferry-left");
+    const ferryRight = e.target.closest("#ferry-right");
+    const watchSumida = e.target.closest("#watch-sumida");
     const hagoHit = e.target.closest("#hago-hit");
     const bellTap = e.target.closest("#bell-tap");
-    const hop = e.target.closest("[data-hop]");
+    const bellQuick = e.target.closest("#bell-quick");
+    const hopJump = e.target.closest("#hop-jump");
     const pull = e.target.closest("#gacha-pull");
     const fortune = e.target.closest("[data-fortune]");
     const tale = e.target.closest("[data-tale]");
     const snap = e.target.closest("#snap-scene");
     const enterArcade = e.target.closest("#arcade-enter");
     if (swanLeft || swanRight) { nudgeSwan(swanLeft ? -1 : 1); return; }
+    if (ferryLeft || ferryRight) { nudgeFerry(ferryLeft ? -1 : 1); return; }
+    if (watchSumida) { startHanabi(); return; }
     if (hagoHit) {
-      if (hagoX > 40 && hagoX < 64) {
+      if (hagoX > 8 && hagoX < 34) {
         hagoHits += 1;
-        hagoDir *= -1;
-        if (hagoHits >= 3) {
+        hagoDir = 1;
+        if (hagoHits >= 5) {
           cancelAnimationFrame(hagoFrame);
           hagoFrame = 0;
-          finish("The shuttle comes back three times. You keep the battledore.");
+          finish("Five returns. Your partner bows, and the battledore is yours.");
         }
-      } else showToast("Wait until the shuttle is over the battledore.");
+      } else showToast("Wait until the shuttle is on your side.");
       return;
     }
-    if (bellTap) {
+    if (bellTap || bellQuick) {
       if (!bellLit) { showToast("The glow has not reached you."); return; }
-      bellN = Math.min(108, bellN + 27);
+      bellN = Math.min(108, bellN + (bellQuick ? 12 : 1));
       const label = document.getElementById("bell-count");
       if (label) label.textContent = bellN + " / 108";
       if (bellN >= 108) {
@@ -2209,16 +2400,25 @@ function bind() {
       }
       return;
     }
-    if (hop) {
-      const n = Number(hop.dataset.hop);
-      if (n === hopStep) {
-        hop.classList.add("on");
-        hopStep += 1;
-        if (hopStep >= 4) finish("All four stones. The turtles do not look up.");
+    if (hopJump) {
+      const dot = document.getElementById("hop-dot");
+      const x = Number(dot && dot.dataset.x || 0);
+      const count = document.getElementById("hop-count");
+      const wet = document.getElementById("hop-wet");
+      if (x > 0.42 && x < 0.58) {
+        hopN += 1;
+        if (count) count.textContent = hopN + " / 4";
+        if (hopN >= 4) {
+          cancelAnimationFrame(hopFrame);
+          hopFrame = 0;
+          finish("Four dry hops. The heron does not move.");
+        }
       } else {
-        hopStep = 0;
-        document.querySelectorAll("[data-hop]").forEach((b) => b.classList.remove("on"));
-        showToast("Back to the first stone.");
+        hopMiss += 1;
+        hopN = 0;
+        if (wet) wet.hidden = false;
+        if (count) count.textContent = "0 / 4";
+        showToast("A splash. You start the stones again.");
       }
       return;
     }
@@ -2381,9 +2581,21 @@ function bind() {
   if (photoBar) {
     photoBar.addEventListener("click", (e) => {
       const filter = e.target.closest("[data-filter]");
-      if (!filter) return;
-      photoFilter = filter.dataset.filter;
-      document.getElementById("game").dataset.filter = photoFilter;
+      const frame = e.target.closest("[data-frame]");
+      const sticker = e.target.closest("[data-sticker]");
+      const stamp = e.target.closest("[data-stamp]");
+      if (filter) {
+        photoFilter = filter.dataset.filter;
+        document.getElementById("game").dataset.filter = photoFilter;
+      }
+      if (frame) photoFrame = frame.dataset.frame;
+      if (sticker) {
+        const id = sticker.dataset.sticker;
+        const at = photoMarks.indexOf(id);
+        if (at >= 0) photoMarks.splice(at, 1);
+        else if (photoMarks.length < 3) photoMarks.push(id);
+      }
+      if (stamp) photoDated = !photoDated;
     });
   }
   const photoSave = document.getElementById("photo-save");

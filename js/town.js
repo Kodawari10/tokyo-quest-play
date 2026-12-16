@@ -48,6 +48,8 @@ function critterSvg(kind) {
   if (kind === "crow") return `<svg viewBox="0 0 32 20"><ellipse cx="14" cy="12" rx="7" ry="4" fill="#3a3040"/><path d="M20 11 l8 -3 -6 3z" fill="#f0c36a"/></svg>`;
   if (kind === "pigeon") return `<svg viewBox="0 0 32 20"><ellipse cx="14" cy="12" rx="7" ry="4" fill="#d7d2c8"/><path d="M18 10 l8 -4 -6 4z" fill="#b7b0a4"/><circle cx="10" cy="11" r="1" fill="#5c4652"/></svg>`;
   if (kind === "koi") return `<svg viewBox="0 0 36 18"><ellipse cx="16" cy="9" rx="12" ry="5" fill="#f28aaa"/><path d="M26 9 l8 -5 v10z" fill="#f4b7c8"/><circle cx="8" cy="8" r="1" fill="#5c4652"/></svg>`;
+  if (kind === "turtle") return `<svg viewBox="0 0 32 20"><ellipse cx="16" cy="12" rx="8" ry="5" fill="#6fbf90"/><circle cx="8" cy="12" r="3.2" fill="#8ed4a8"/></svg>`;
+  if (kind === "heron") return `<svg viewBox="0 0 32 28"><path d="M16 6 v12" stroke="#fff" stroke-width="2"/><path d="M16 10 l8 -5" stroke="#fff" stroke-width="2"/><circle cx="16" cy="5" r="2" fill="#fff"/></svg>`;
   if (kind === "bike") return `<svg viewBox="0 0 36 24"><circle cx="8" cy="16" r="5" fill="none" stroke="#5c4652"/><circle cx="26" cy="16" r="5" fill="none" stroke="#5c4652"/><path d="M8 16 L16 8 L26 16" fill="none" stroke="#5c4652"/></svg>`;
   return `<svg viewBox="0 0 36 24"><rect x="6" y="8" width="22" height="10" rx="4" fill="#f4e2c4" stroke="#e0c4a0"/><circle cx="12" cy="18" r="3" fill="#5c4652"/><circle cx="24" cy="18" r="3" fill="#5c4652"/></svg>`;
 }
@@ -74,10 +76,33 @@ function syncCritters() {
   });
 }
 
+const YANAKA_CAT_PATH = [
+  [35.72395, 139.7701],
+  [35.72384, 139.77112],
+  [35.72341, 139.77107],
+  [35.72303, 139.77104],
+  [35.72305, 139.77184],
+  [35.72289, 139.77193],
+  [35.72315, 139.77267],
+  [35.7234, 139.77324],
+  [35.72406, 139.77279],
+  [35.7249, 139.7724],
+  [35.72516, 139.77193]
+];
+function catRouteLength() { return YANAKA_CAT_PATH.length; }
+function pathPoint(path, t) {
+  const n = path.length - 1;
+  const f = (t % 1) * n;
+  const i = Math.min(n - 1, f | 0);
+  const u = f - i;
+  const a = path[i];
+  const b = path[i + 1];
+  return [a[1] + (b[1] - a[1]) * u, a[0] + (b[0] - a[0]) * u];
+}
 let loungeWalkers = [];
 function syncLounge() {
   if (!map) return;
-  const near = map.getZoom() >= 16 && dist(here(), { lat: 35.724, lng: 139.77015 }) < 210;
+  const near = map.getZoom() >= 16 && dist(here(), { lat: 35.7241, lng: 139.7716 }) < 320;
   if (!near) {
     loungeWalkers.forEach((w) => { w.el.style.display = "none"; });
     return;
@@ -87,16 +112,42 @@ function syncLounge() {
       const el = document.createElement("div");
       el.className = "critter lounge";
       el.innerHTML = critterSvg("lounge");
-      const marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([139.77015, 35.724]).addTo(map);
+      const marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([139.7716, 35.7241]).addTo(map);
       loungeWalkers.push({ el: el, marker: marker, t: i * 0.33 });
     }
   }
   loungeWalkers.forEach((w) => {
     w.el.style.display = "";
-    w.t = (w.t + 0.002) % 1;
-    const east = -18 + w.t * 40;
-    const north = Math.sin(w.t * Math.PI * 2) * 6;
-    const at = townOffset(35.724, 139.77015, east, north);
+    w.t = (w.t + 0.0011) % 1;
+    w.marker.setLngLat(pathPoint(YANAKA_CAT_PATH, w.t));
+  });
+}
+let pondLife = [];
+let pondTick = 0;
+function syncPond() {
+  if (!map) return;
+  const near = map.getZoom() >= 15.6 && dist(here(), { lat: 35.67986, lng: 139.79772 }) < 280;
+  if (!near) {
+    pondLife.forEach((w) => { w.el.style.display = "none"; });
+    return;
+  }
+  if (!pondLife.length) {
+    ["turtle", "heron"].forEach((kind, i) => {
+      const el = document.createElement("div");
+      el.className = "critter " + kind;
+      el.innerHTML = critterSvg(kind);
+      const marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([139.79772, 35.67986]).addTo(map);
+      pondLife.push({ el: el, marker: marker, kind: kind, t: i * 0.45 });
+    });
+  }
+  pondLife.forEach((w) => { w.el.style.display = ""; });
+  pondTick = (pondTick + 1) % 6;
+  if (pondTick) return;
+  pondLife.forEach((w) => {
+    w.t = (w.t + 0.04) % 1;
+    const east = -16 + w.t * 32;
+    const north = w.kind === "heron" ? 10 : Math.sin(w.t * 6.2) * 7;
+    const at = townOffset(35.67986, 139.79772, east, north);
     w.marker.setLngLat([at.lng, at.lat]);
   });
 }
@@ -1154,6 +1205,7 @@ function syncTown() {
   syncSignals();
   syncYokocho();
   syncLounge();
+  syncPond();
   syncImo();
   const z = map.getZoom();
   if (z < 15.8) {

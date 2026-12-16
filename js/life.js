@@ -197,6 +197,24 @@ const STORIES = [
       { label: "One skewer, then home", reply: "The ending is a skewer in the lane, and the park behind you.", flag: "ending-skewer", toy: { id: "yokocho-stick", name: "Skewer stick", nameJa: "串のあと" }, yen: 20 },
       { label: "One more loop of the pond", reply: "The ending is another slow circle, and no food.", flag: "ending-loop", toy: { id: "pond-ticket", name: "Boat ticket", nameJa: "ボートの半券" }, yen: 10 }
     ]}
+  ]},
+  { id: "kinu", name: "Kinu", nameJa: "きぬばあ", role: "Dango", chapters: [
+    { on: "dango", text: "Kinu wraps the dango before you choose. The green one is the street's own.", choices: [
+      { label: "Kusa, the green one", reply: "She says that is the one people walk here for.", flag: "kusa", yen: 10 },
+      { label: "Mitarashi, today", reply: "She says the sauce is for people who are in a hurry.", flag: "mita", yen: 10 }
+    ]},
+    { on: "shibamata", text: "She asks if the gate was smiling.", choices: [
+      { label: "It was", reply: "She says it always is, if you look up.", yen: 15 },
+      { label: "I was looking at the stones", reply: "She says the stones are the older smile.", yen: 10 }
+    ]},
+    { on: "yagiri", text: "You tell her the river was wider than the boat.", choices: [
+      { label: "The current pulled", reply: "She says that is the Edogawa being itself.", flag: "current", yen: 15 },
+      { label: "I stayed in the middle", reply: "She nods. The middle is the whole job.", flag: "middle", yen: 10 }
+    ]},
+    { on: "dango", text: "The shop is closing. She wraps one more for the walk home.", choices: [
+      { label: "The same as the first", reply: "The ending matches the skewer you chose first.", flag: "ending-same", dango: true, yen: 20 },
+      { label: "Just the paper, to remember", reply: "The ending is the paper, still a little warm.", flag: "ending-paper", dango: true, yen: 10 }
+    ]}
   ]}
 ];
 const LOCALS = STORIES;
@@ -384,6 +402,12 @@ function applyTale(choiceIndex) {
       ? { id: "senbei-soy", name: "Soy senbei bag", nameJa: "しょうゆせんべい" }
       : { id: "senbei-zarame", name: "Zarame senbei bag", nameJa: "ざらめせんべい" });
   }
+  if (choice.dango) {
+    const kusa = prog.flags.lastIndexOf("kusa") > prog.flags.lastIndexOf("mita");
+    giveToy(kusa
+      ? { id: "kusa-wrap", name: "Kusa wrapper", nameJa: "草だんごの包み" }
+      : { id: "mita-stick", name: "Mitarashi stick", nameJa: "みたらしの串" });
+  }
   if (choice.toy) giveToy(choice.toy);
   if (choice.rumor) {
     if (!state.rumors) state.rumors = [];
@@ -418,7 +442,10 @@ const DISHES = {
   vending: ["缶ジュース", "A can"],
   dagashi: ["駄菓子", "Dagashi"],
   depachika: ["デパ地下", "Depachika"],
-  "taiyaki-street": ["たい焼き", "Taiyaki"]
+  "taiyaki-street": ["たい焼き", "Taiyaki"],
+  oden: ["おでん", "Oden"],
+  "taiyaki-oji": ["たい焼き", "Taiyaki"],
+  amazake: ["甘酒", "Amazake"]
 };
 
 function noteDish(missionId, detail) {

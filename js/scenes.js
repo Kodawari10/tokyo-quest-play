@@ -802,10 +802,42 @@ const SCENE_BUILDERS = {
   },
   yagiri() {
     return stage("yagiri", "#d5ecff", "#8a5a4a", `
-      <rect x="0" y="260" width="960" height="120" fill="#7eb6d4"/>
-      <rect x="360" y="250" width="160" height="28" rx="8" fill="#c4a35a"/>
-      ${hero(200, 460, 0.8)}
+      <rect x="0" y="220" width="960" height="160" fill="#7eb6d4"/>
+      <rect x="80" y="200" width="140" height="18" rx="6" fill="#c4b8a8"/>
+      <rect x="740" y="200" width="140" height="18" rx="6" fill="#c4a35a"/>
+      <rect x="400" y="250" width="160" height="26" rx="10" fill="#fff6ea" stroke="#8a5a4a"/>
+      <circle cx="430" cy="242" r="8" fill="#5c4652"/>
+      ${hero(180, 460, 0.8)}
       ${sign("渡し")}`);
+  },
+  amazake() {
+    return stage("amazake", "#fff1df", "#e15b5b", `
+      <rect x="280" y="70" width="320" height="26" rx="4" fill="#e15b5b"/>
+      <rect x="310" y="96" width="26" height="140" fill="#e15b5b"/>
+      <rect x="544" y="96" width="26" height="140" fill="#e15b5b"/>
+      <circle cx="390" cy="160" r="7" fill="#5c4652"/>
+      <circle cx="490" cy="160" r="7" fill="#5c4652"/>
+      <path d="M420 178 q30 14 60 0" fill="none" stroke="#c47a88" stroke-width="3"/>
+      <ellipse class="steam" cx="620" cy="250" rx="14" ry="6" fill="#fff"/>
+      <rect x="590" y="268" width="50" height="36" rx="8" fill="#fff6ea" stroke="#e7c9a8"/>
+      ${hero(160, 470, 0.85)}
+      ${sign("甘酒")}`);
+  },
+  "sumida-dusk"() {
+    return stage("sumida", "#f7c8a4", "#7a4a62", `
+      <rect x="0" y="0" width="960" height="280" fill="#f0a070"/>
+      <rect x="0" y="250" width="960" height="140" fill="#e07a5a"/>
+      <rect x="0" y="300" width="960" height="80" fill="#c46a6a"/>
+      <rect x="120" y="220" width="280" height="16" fill="#5c4652"/>
+      <rect x="150" y="236" width="10" height="70" fill="#5c4652"/>
+      <rect x="360" y="236" width="10" height="70" fill="#5c4652"/>
+      <rect x="560" y="250" width="240" height="12" fill="#3a3048"/>
+      <rect x="590" y="262" width="8" height="50" fill="#3a3048"/>
+      <rect x="760" y="262" width="8" height="50" fill="#3a3048"/>
+      <rect x="40" y="360" width="90" height="40" rx="6" fill="#c45c4a"/>
+      <rect x="150" y="370" width="70" height="30" rx="6" fill="#e7c48a"/>
+      ${hero(820, 470, 0.7)}
+      ${sign("隅田")}`);
   },
   monja() {
     return stage("monja", "#fff1df", "#5c4652", `

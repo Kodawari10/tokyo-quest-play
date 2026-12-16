@@ -694,9 +694,9 @@ const MISSIONS = [
     id: "joya", secret: false, glyph: "torii", area: "Asakusa", areaJa: "浅草",
     title: "New Year bell", titleJa: "除夜の鐘",
     when: { month: 12, from: 31, to: 31 },
-    blurb: "Joya no kane at Senso-ji. Strike when the glow reaches you. One hundred and eight.",
+    blurb: "Joya no kane at Senso-ji. Each glow is one strike. A quick strike counts twelve.",
     verb: "Listen", verbJa: "聴く", kind: "bell",
-    prompt: "Tap as the button glows. Four true strikes carry the count to 108.",
+    prompt: "Tap once for one bell, or take the quick strike for twelve. Stop at 108.",
     promptJa: "百八",
     reward: "One hundred and eight. Your breath shows. The year turns."
   },
@@ -735,7 +735,7 @@ const MISSIONS = [
     title: "Stepping stones", titleJa: "清澄庭園",
     blurb: "Iso-watari across the pond at Kiyosumi Garden. Turtles and a heron keep their own pace.",
     verb: "Hop", verbJa: "渡る", kind: "hop",
-    prompt: "Tap the stones in order. A miss sends you back to the first.",
+    prompt: "Jump when the marker sits in the green. A miss is a splash, and the crossing starts over.",
     promptJa: "磯渡り",
     tipTitle: "Local tip",
     tip: "Kiyosumi Garden is way/22562412. The stepping stones across the pond are the iso-watari. You cross them one at a time."
@@ -746,7 +746,7 @@ const MISSIONS = [
     when: { ranges: [{ month: 12, from: 17, to: 19 }] },
     blurb: "Hagoita-ichi at Senso-ji. Decorated battledores, and a short rally.",
     verb: "Play", verbJa: "打つ", kind: "hago",
-    prompt: "Return the shuttle when it is over your battledore. Three times, then keep one.",
+    prompt: "Hit it on your side. Your partner sends it back. Five returns, then the battledore is yours.",
     promptJa: "羽根つき"
   },
   {
@@ -763,6 +763,27 @@ const MISSIONS = [
       { label: "布団", sub: "Shake" }
     ],
     reward: "The room smells like sun. A kadomatsu stands at the door."
+  },
+  {
+    id: "amazake", secret: false, season: "fuyu", glyph: "torii", area: "Kagurazaka", areaJa: "神楽坂",
+    title: "Amazake at Akagi", titleJa: "赤城の甘酒",
+    blurb: "A winter cup at Akagi Shrine. Shrines pour amazake when the year is cold.",
+    verb: "Sip", verbJa: "飲む", kind: "confirm",
+    prompt: "Sweet, warm, and not very strong. Your companion leans into the steam.",
+    promptJa: "甘酒", button: "Take the cup", buttonJa: "一杯",
+    reward: "The cup is small. The walk back down the slope is warmer.",
+    tipTitle: "Local tip",
+    tip: "Akagi Shrine is way/143516722, up the slope from Kagurazaka. Amazake is the winter shrine drink, not a shop menu."
+  },
+  {
+    id: "sumida-dusk", secret: false, glyph: "stream", area: "Tsukishima", areaJa: "月島",
+    title: "Sumida at dusk", titleJa: "隅田の夕",
+    blurb: "Tsukuda Bridge from the Tsukishima side. The river goes gold before the fireworks.",
+    verb: "Watch", verbJa: "見る", kind: "sumida",
+    prompt: "Two bridges, one river, and the stalls waiting for the night.",
+    promptJa: "佃大橋",
+    tipTitle: "Local tip",
+    tip: "Tsukuda Bridge is way/131156028. The view is from the Tsukishima bank, looking up the Sumida."
   },
   {
     id: "shibamata", secret: false, glyph: "lane", area: "Shibamata", areaJa: "柴又",
@@ -789,10 +810,10 @@ const MISSIONS = [
   {
     id: "yagiri", secret: true, glyph: "stream", area: "Shibamata", areaJa: "江戸川",
     title: "Yagiri ferry", titleJa: "矢切の渡し",
-    blurb: "The little ferry across the Edogawa, a hidden hop from the sando.",
-    verb: "Cross", verbJa: "渡る", kind: "confirm",
-    prompt: "The boat is small. The river is wide enough.",
-    promptJa: "渡し", button: "Step aboard", buttonJa: "乗る",
+    blurb: "The little ferry across the Edogawa. Keep the boat in the channel.",
+    verb: "Cross", verbJa: "渡る", kind: "ferry",
+    prompt: "The current slides you sideways. Steer until the far bank.",
+    promptJa: "渡し",
     reward: "One crossing. The far bank is quieter.",
     tipTitle: "Local tip",
     tip: "The Yagiri ferry entrance is node/771512708. It is a real passenger ferry on the Edogawa, not a theme ride."
@@ -1091,6 +1112,8 @@ const EXTRA_PLACES = [
   { id: "takagiya", mission: "dango", name: "Takagiya", nameJa: "高木屋老舗", areaJa: "柴又", lat: 35.75776, lng: 139.87659, osm: "node/1883572044", radius: 28 },
   { id: "taishakuten", mission: "shibamata", name: "Shibamata Taishakuten", nameJa: "柴又帝釈天", areaJa: "柴又", lat: 35.75842, lng: 139.87874, osm: "way/60617246", radius: 40 },
   { id: "yagiri-ferry", mission: "yagiri", name: "Yagiri ferry", nameJa: "矢切の渡し", areaJa: "江戸川", lat: 35.76715, lng: 139.88663, osm: "node/771512708", radius: 40 },
+  { id: "akagi", mission: "amazake", name: "Akagi Shrine", nameJa: "赤城神社", areaJa: "神楽坂", lat: 35.70461, lng: 139.7361, osm: "way/143516722", radius: 40 },
+  { id: "tsukuda-bridge", mission: "sumida-dusk", name: "Tsukuda Bridge", nameJa: "佃大橋", areaJa: "月島", lat: 35.66791, lng: 139.78105, osm: "way/131156028", radius: 50 },
   { id: "gigo5", mission: "arcade", name: "GiGO Akihabara 5", nameJa: "GiGO秋葉原5号館", areaJa: "秋葉原", lat: 35.6987515, lng: 139.770659, osm: "node/7656396948", radius: 40, repeat: true },
   { id: "kokoro", mission: "curry", name: "Curry Shokudo Kokoro", nameJa: "カレー食堂 心", areaJa: "下北沢", lat: 35.6634557, lng: 139.6685561, osm: "node/2494848052", radius: 36 },
   { id: "jetset", mission: "records", name: "Jet Set Records", nameJa: "ジェットセットレコード", areaJa: "下北沢", lat: 35.6631133, lng: 139.669242, osm: "node/11697102742", radius: 36 },
