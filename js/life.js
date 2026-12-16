@@ -326,7 +326,11 @@ function renderHome() {
     const item = ownedDecor().find((x) => x.id === id);
     return `<span class="room-item">${item ? item.nameJa : id}</span>`;
   }).join("") || `<span class="room-item faint">まだ何もない</span>`;
-  const drafts = state.draft.map((s, i) => `<i class="sticker s-${s.id}" style="left:${12 + (i % 4) * 22}%;top:${18 + (i % 3) * 18}%">${STICKERS.find((x) => x.id === s.id).label}</i>`).join("");
+  const drafts = state.draft.map((s, i) => {
+    const sticker = STICKERS.find((x) => x.id === s.id);
+    if (!sticker) return "";
+    return `<i class="sticker s-${s.id}" style="left:${12 + (i % 4) * 22}%;top:${18 + (i % 3) * 18}%">${sticker.label}</i>`;
+  }).join("");
   const kagami = (state.toys || []).some((t) => t.id === "kagami-mochi") ? `<div class="kagami" aria-hidden="true"></div>` : "";
   view.innerHTML = `<div class="room">
       <div class="room-window"></div>
@@ -346,8 +350,6 @@ function renderHome() {
   }).join("") || "<p>Finish a quest or turn a capsule first.</p>";
   stickers.innerHTML = STICKERS.map((s) => `<button class="btn tiny" type="button" data-sticker="${s.id}">${s.label}</button>`).join("");
   album.innerHTML = (state.photos || []).map((p, n) => `<div class="album-shot">${p.shot ? `<img alt="Kept scene" src="${p.shot}"/>` : ""}<b>写真 ${n + 1}</b><span>${(p.stickers || []).map((s) => (STICKERS.find((x) => x.id === s.id) || {}).label || "").join(" ")}</span></div>`).join("");
-  const fold = document.getElementById("origami-box");
-  if (fold) fold.hidden = true;
   document.getElementById("home").hidden = false;
 }
 

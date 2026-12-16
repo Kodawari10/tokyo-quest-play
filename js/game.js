@@ -540,27 +540,7 @@ function buildMarkers() {
   }
 }
 
-let drawRatio = 0;
 let lastJump = 0;
-let walkQuiet = false;
-function syncDrawCost(moving) {
-  if (!map) return;
-  const narrow = window.innerWidth < 520;
-  if (typeof map.setPixelRatio === "function") {
-    const next = narrow && moving ? 0.65 : (narrow ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
-    if (next !== drawRatio) {
-      drawRatio = next;
-      try { map.setPixelRatio(next); } catch (err) { /* older maps keep the boot ratio */ }
-    }
-  }
-  if (!narrow || walkQuiet === moving) return;
-  walkQuiet = moving;
-  const hide = moving || map.getZoom() < 15;
-  ["park-name", "road-path", "water-name"].forEach((id) => {
-    if (!map.getLayer(id)) return;
-    map.setLayoutProperty(id, "visibility", hide ? "none" : "visible");
-  });
-}
 function step(dt) {
   if (!map) return;
   maybeWeather();
@@ -590,7 +570,7 @@ function step(dt) {
   if (atRed) { vx = 0; vy = 0; }
   const moving = !!(vx || vy);
   walkEase = moving ? Math.min(1, walkEase + dt * 2.4) : Math.max(0, walkEase - dt * 3.2);
-  syncDrawCost(moving);
+  let showStep = true;
   if (moving) {
     let speed = ((state.hurry || state.keys.hurry) ? HURRY : WALK) * Math.max(0.15, walkEase);
     if ((state.energy ?? 3) <= 0) speed *= 0.7;
@@ -600,8 +580,10 @@ function step(dt) {
     clamp();
     if (Math.abs(vx) > 0.25) state.facing = vx > 0 ? 1 : -1;
     if (!state.userPanned) {
+      const narrow = window.innerWidth < 520;
       const now = performance.now();
-      if (window.innerWidth >= 520 || now - lastJump > 48) {
+      showStep = !narrow || now - lastJump > 48;
+      if (showStep) {
         map.jumpTo({ center: [state.lng, state.lat] });
         lastJump = now;
       }
@@ -615,7 +597,7 @@ function step(dt) {
     if (state.walked > 280) maybeEncounter();
     scheduleSave();
   }
-  player.setLngLat([state.lng, state.lat]);
+  if (showStep || !moving || state.userPanned) player.setLngLat([state.lng, state.lat]);
   if (moving) {
     idleFor = 0;
     restPose = "";
@@ -2721,7 +2703,7 @@ function bind() {
       showToast("景品が落ちた。 +¥50");
     }
   });
-  document.getElementById("photo-save").addEventListener("click", () => {
+  document.getElementById("room-photo-save").addEventListener("click", () => {
     if (!state.draft || !state.draft.length) { showToast("Add a sticker first."); return; }
     if (!state.photos) state.photos = [];
     state.photos.unshift({ stickers: state.draft.slice(), at: Date.now() });
@@ -3014,7 +2996,7 @@ function bootSelect() {
   if (saved) {
     cont.hidden = false;
     const c = characterById(saved.characterId);
-    const n = saved.completed ? Object.keys(saved.completed).length : 0;
+    const n = saved.completed && typeof saved.completed === "object" ? Object.keys(saved.completed).length : 0;
     cont.textContent = `つづきから Continue · ${c.name} · ${n} stamps`;
   }
   let picked = saved ? saved.characterId : null;
@@ -3082,8 +3064,8 @@ function bootSelect() {
     if (!data) return;
     Object.assign(state, {
       characterId: data.characterId,
-      lat: data.lat,
-      lng: data.lng,
+      lat: Number.isFinite(+data.lat) ? +data.lat : START.lat,
+      lng: Number.isFinite(+data.lng) ? +data.lng : START.lng,
       facing: data.facing || 1,
       completed: data.completed || {},
       activeId: data.activeId || "scramble",
@@ -3092,13 +3074,13 @@ function bootSelect() {
       tab: data.tab || "daily",
       yen: data.yen ?? 800,
       hour: data.hour ?? 9,
-      stamps: data.stamps || [],
-      toys: data.toys || [],
+      stamps: Array.isArray(data.stamps) ? data.stamps : [],
+      toys: Array.isArray(data.toys) ? data.toys : [],
       east: !!data.east,
-      capsules: data.capsules || [],
-      charms: data.charms || [],
+      capsules: Array.isArray(data.capsules) ? data.capsules : [],
+      charms: Array.isArray(data.charms) ? data.charms : [],
       charm: data.charm || null,
-      badges: data.badges || [],
+      badges: Array.isArray(data.badges) ? data.badges : [],
       streak: data.streak || 0,
       lastDate: data.lastDate || "",
       todayCount: data.todayCount || 0,
@@ -3106,18 +3088,18 @@ function bootSelect() {
       coach: data.coach ?? 99,
       rain: !!data.rain,
       locals: data.locals || {},
-      foods: data.foods || [],
-      eki: data.eki || [],
-      room: data.room || [],
-      photos: data.photos || [],
-      plush: data.plush || [],
+      foods: Array.isArray(data.foods) ? data.foods : [],
+      eki: Array.isArray(data.eki) ? data.eki : [],
+      room: Array.isArray(data.room) ? data.room : [],
+      photos: Array.isArray(data.photos) ? data.photos : [],
+      plush: Array.isArray(data.plush) ? data.plush : [],
       wear: data.wear || "",
-      ownedWear: data.ownedWear || [],
-      rumors: data.rumors || [],
-      tales: data.tales || {},
+      ownedWear: Array.isArray(data.ownedWear) ? data.ownedWear : [],
+      rumors: Array.isArray(data.rumors) ? data.rumors : [],
+      tales: data.tales && typeof data.tales === "object" ? data.tales : {},
       festival: data.festival || null,
       seasonPick: data.seasonPick || "",
-      rally: data.rally || [],
+      rally: Array.isArray(data.rally) ? data.rally : [],
       moodDate: data.moodDate || "",
       datePick: data.datePick || "",
       snow: !!data.snow,
