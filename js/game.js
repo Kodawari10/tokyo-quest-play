@@ -48,7 +48,8 @@ const FORTUNES = [
   { id: "daikichi", name: "大吉", line: "Great luck. The rest of the day leans your way." },
   { id: "chukichi", name: "中吉", line: "Good luck. Nothing flashy, everything fine." },
   { id: "kichi", name: "吉", line: "Luck enough. Keep walking." },
-  { id: "shokichi", name: "小吉", line: "A small luck. It still counts." }
+  { id: "shokichi", name: "小吉", line: "A small luck. It still counts." },
+  { id: "kyo", name: "凶", line: "A small miss. Leave it on the rack." }
 ];
 const BADGE_NAME = {
   secret: "ひみつ", night: "夜ふかし", collector: "カプセル", east: "東東京", daily: "今日", charm: "お守り"
@@ -392,7 +393,7 @@ function initMap() {
     maxBounds: [[BOUNDS.west, BOUNDS.south], [BOUNDS.east, BOUNDS.north]],
     attributionControl: true,
     fadeDuration: 0,
-    pixelRatio: window.innerWidth < 520 ? 1 : Math.min(window.devicePixelRatio || 1, 1.5),
+    pixelRatio: window.innerWidth < 520 ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5),
     dragRotate: false,
     pitchWithRotate: false,
     keyboard: false,
@@ -437,6 +438,7 @@ function initMap() {
     applySky();
     syncZoomChrome();
     if (!state.introduced && state.coach < COACH.length) showCoach();
+    syncWarmTrail();
     const inner = document.querySelector(".maplibregl-ctrl-attrib-inner");
     if (inner && !/OpenStreetMap/.test(inner.textContent)) {
       inner.insertAdjacentHTML("beforeend", ' © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> © <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a>');
@@ -764,6 +766,32 @@ function renderQuest() {
     </button>
     <div class="row-actions">${walk}${ride}${tipBtn}</div>`;
   }).join("");
+  syncWarmTrail();
+}
+const WARM_IDS = ["oden", "taiyaki-oji", "amazake"];
+function warmProgress() {
+  return WARM_IDS.map((id) => ({ id: id, done: done(id), place: placesFor(id)[0] || null }));
+}
+function syncWarmTrail() {
+  const stops = warmProgress().filter((s) => s.place);
+  const n = stops.filter((s) => s.done).length;
+  const meter = document.getElementById("warm-meter");
+  if (meter) {
+    meter.hidden = seasonId() !== "fuyu";
+    meter.textContent = n >= 3 ? "あたため 3/3 ほかほか" : "あたため " + n + "/3 おでん → たい焼き → 甘酒";
+  }
+  if (!map || !map.isStyleLoaded || !map.isStyleLoaded()) return;
+  const coords = stops.map((s) => [s.place.lng, s.place.lat]);
+  const data = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords.length > 1 ? coords : [[139.7, 35.68], [139.71, 35.68]] } };
+  if (!map.getSource("warm-trail")) {
+    map.addSource("warm-trail", { type: "geojson", data: data });
+    map.addLayer({
+      id: "warm-trail", type: "line", source: "warm-trail",
+      paint: { "line-color": "#e07a4a", "line-width": 3, "line-dasharray": [1.2, 1.4], "line-opacity": 0.85 }
+    });
+  } else map.getSource("warm-trail").setData(data);
+  const show = seasonId() === "fuyu" && n < 3;
+  if (map.getLayer("warm-trail")) map.setLayoutProperty("warm-trail", "visibility", show ? "visible" : "none");
 }
 function refreshDists() {
   document.querySelectorAll("[data-dist]").forEach((el) => {
@@ -1190,6 +1218,15 @@ function startHanabi() {
       bank.appendChild(left);
       bank.appendChild(right);
     }
+    if (!bank.querySelector(".stroll")) {
+      for (let i = 0; i < 3; i++) {
+        const walker = document.createElement("span");
+        walker.className = "stroll";
+        walker.style.animationDelay = (i * -6) + "s";
+        walker.innerHTML = personSvg("yukata", ["#f4b7c8", "#ffe08a", "#9ad7ff"][i]);
+        bank.appendChild(walker);
+      }
+    }
   }
   if (map) {
     state.userPanned = true;
@@ -1602,12 +1639,7 @@ function snapMap(download) {
     save();
     showToast("地図の写真を残した。");
     if (!download) return;
-    const a = document.createElement("a");
-    a.href = data;
-    a.download = "tokyo-quest.png";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    offerPhoto(data);
   };
   const mapEl = document.getElementById("map");
   const nodes = mapEl ? [...mapEl.querySelectorAll(".pin svg, .pedestrian svg, .critter svg, #sprite svg")].filter((el) => {
@@ -1638,6 +1670,25 @@ function snapMap(download) {
     img.src = url;
   };
   drawNext();
+}
+function offerPhoto(data) {
+  const saveFile = () => {
+    const a = document.createElement("a");
+    a.href = data;
+    a.download = "tokyo-quest.png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+  if (!navigator.canShare) { saveFile(); return; }
+  fetch(data).then((res) => res.blob()).then((blob) => {
+    const file = new File([blob], "tokyo-quest.png", { type: "image/png" });
+    if (!navigator.canShare({ files: [file] })) { saveFile(); return; }
+    navigator.share({ files: [file], title: "Tokyo Quest" }).catch((err) => {
+      if (err && err.name === "AbortError") return;
+      saveFile();
+    });
+  }).catch(saveFile);
 }
 
 function captureScene() {
@@ -1792,6 +1843,7 @@ function renderCard() {
   let controls = "";
   if (cardMode === "fortune" || m.kind === "fortune") {
     controls = `<p>${esc(m.promptJa || "おみくじ")}</p><p class="sub">${esc(m.prompt || "Draw a fortune.")}</p>
+      <label class="sub">絵馬 <input id="ema-wish" maxlength="24" placeholder="小さな願い"></label>
       <button class="btn primary" data-fortune="1" style="width:100%">おみくじを引く Draw</button>`;
   } else if (m.kind === "choice") {
     controls = `<p>${esc(m.promptJa)}</p><p class="sub">${esc(m.prompt)}</p><div class="choices">` +
@@ -1863,6 +1915,11 @@ function renderCard() {
       <p id="hop-wet" hidden>びしょびしょ</p>
       <button class="btn primary" id="hop-jump" type="button" style="width:100%">跳ぶ Jump</button>`;
     requestAnimationFrame(runHop);
+  } else if (m.kind === "crate") {
+    crateWant = 1;
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <p id="crate-want">探して: 青</p>
+      <div class="row-actions"><button type="button" class="btn" data-crate="0">赤</button><button type="button" class="btn" data-crate="1">青</button><button type="button" class="btn" data-crate="2">生成</button></div>`;
   } else if (m.kind === "arcade") {
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
       <button class="btn primary" id="arcade-enter" style="width:100%">${esc(m.buttonJa || "入る")} ${esc(m.button || "Enter")}</button>`;
@@ -2103,9 +2160,16 @@ function runHago() {
   if (!bird) { hagoFrame = 0; return; }
   hagoX += hagoDir * 1.2;
   const partner = document.getElementById("hago-partner");
-  if (hagoX > 76) {
+  if (hagoX > 76 && hagoDir > 0) {
     hagoDir = -1;
-    if (partner) partner.classList.add("swing");
+    if (Math.random() < 0.28) {
+      hagoHits = Math.max(0, hagoHits - 1);
+      if (partner) partner.classList.add("miss");
+      showToast("Your partner missed. That return does not count.");
+    } else if (partner) {
+      partner.classList.remove("miss");
+      partner.classList.add("swing");
+    }
   }
   if (hagoX < 12) {
     hagoDir = 1;
@@ -2131,6 +2195,7 @@ let hopStep = 0;
 let hopFrame = 0;
 let hopN = 0;
 let hopMiss = 0;
+let crateWant = 1;
 function runHop() {
   const dot = document.getElementById("hop-dot");
   if (!dot) { hopFrame = 0; return; }
@@ -2186,16 +2251,20 @@ function pullGacha() {
 }
 function drawFortune() {
   const slip = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
+  const wishEl = document.getElementById("ema-wish");
+  const wish = wishEl && wishEl.value ? wishEl.value.slice(0, 24) : "";
   let extra = "";
+  if (slip.id === "kyo") extra += " You tie it to the rack.";
+  if (wish) extra += " Ema: " + wish;
   const left = CHARMS.filter((c) => !state.charms.includes(c.id));
   if (left.length) {
     const c = left[Math.floor(Math.random() * left.length)];
     state.charms.push(c.id);
     if (!state.charm) state.charm = c.id;
-    extra = " Omamori: " + c.nameJa + ". " + c.perk;
+    extra += " Omamori: " + c.nameJa + ". " + c.perk;
     grantBadge("charm");
   }
-  state.yen += slip.id === "daikichi" ? 80 : 20;
+  state.yen += slip.id === "daikichi" ? 80 : slip.id === "kyo" ? 0 : 20;
   finish(slip.name + ". " + slip.line + extra);
 }
 
@@ -2352,6 +2421,7 @@ function bind() {
     const hopJump = e.target.closest("#hop-jump");
     const pull = e.target.closest("#gacha-pull");
     const fortune = e.target.closest("[data-fortune]");
+    const crate = e.target.closest("[data-crate]");
     const tale = e.target.closest("[data-tale]");
     const snap = e.target.closest("#snap-scene");
     const enterArcade = e.target.closest("#arcade-enter");
@@ -2417,6 +2487,12 @@ function bind() {
         line += " The sign matches. +¥40.";
       }
       if (m.id === "mochi") state.mochiFlavor = c.id;
+      if (m.id === "present") {
+        state.emote = "♪";
+        giveToy(c.id === "mikan"
+          ? { id: "warm-socks", name: "Warm socks", nameJa: "あったか靴下" }
+          : { id: "tiny-bell", name: "Tiny bell", nameJa: "小さな鈴" });
+      }
       finish(line);
     } else if (beat) {
       if (Number(beat.dataset.beat) === rhythmStep) {
@@ -2445,6 +2521,9 @@ function bind() {
       }
     } else if (pull) {
       pullGacha();
+    } else if (crate) {
+      if (Number(crate.dataset.crate) === crateWant) finish("The blue sleeve. You leave it in the crate.");
+      else showToast("Not that jacket.");
     } else if (fortune) {
       drawFortune();
     } else if (ritualBtn) {
@@ -2460,6 +2539,15 @@ function bind() {
     } else if (cont) closeCard();
   });
 
+  const warmMeter = document.getElementById("warm-meter");
+  if (warmMeter) warmMeter.addEventListener("click", () => {
+    const next = warmProgress().find((s) => !s.done && s.place);
+    if (!next) return;
+    state.activeId = next.id;
+    state.dest = { lat: next.place.lat, lng: next.place.lng };
+    state.userPanned = false;
+    renderQuest();
+  });
   document.getElementById("tab-daily").addEventListener("click", () => { state.tab = "daily"; renderQuest(); save(); });
   document.getElementById("tab-secret").addEventListener("click", () => { state.tab = "secret"; renderQuest(); save(); });
   document.getElementById("quest-list").addEventListener("click", (e) => {

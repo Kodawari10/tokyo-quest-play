@@ -215,6 +215,20 @@ const STORIES = [
       { label: "The same as the first", reply: "The ending matches the skewer you chose first.", flag: "ending-same", dango: true, yen: 20 },
       { label: "Just the paper, to remember", reply: "The ending is the paper, still a little warm.", flag: "ending-paper", dango: true, yen: 10 }
     ]}
+  ]},
+  { id: "gen", name: "Gen", nameJa: "げん", role: "Ferry", chapters: [
+    { on: "yagiri", text: "Gen holds the rope. The river is already moving.", choices: [
+      { label: "Hold the rope with him", reply: "He says the rope is the whole job.", flag: "rope", yen: 10 },
+      { label: "Sit in the bow", reply: "He says the bow sees the far bank first.", flag: "bow", yen: 10 }
+    ]},
+    { on: "gen-wait", text: "The next boat is not here. He asks what you watched.", choices: [
+      { label: "The current", reply: "He says that is the honest answer.", yen: 10 },
+      { label: "The far bank", reply: "He nods toward the trees.", yen: 10 }
+    ]},
+    { on: "gen-fare", text: "He ties up. The keepsake matches the first crossing.", choices: [
+      { label: "Thank him", reply: "The ending matches where you sat on the way over.", flag: "ending-thanks", ferryGift: true, yen: 15 },
+      { label: "Just step off", reply: "The ending is quieter, and the same keepsake.", flag: "ending-quiet", ferryGift: true, yen: 5 }
+    ]}
   ]}
 ];
 const LOCALS = STORIES;
@@ -403,6 +417,12 @@ function applyTale(choiceIndex) {
     giveToy(soy
       ? { id: "senbei-soy", name: "Soy senbei bag", nameJa: "しょうゆせんべい" }
       : { id: "senbei-zarame", name: "Zarame senbei bag", nameJa: "ざらめせんべい" });
+  }
+  if (choice.ferryGift) {
+    const rope = prog.flags.lastIndexOf("rope") > prog.flags.lastIndexOf("bow");
+    giveToy(rope
+      ? { id: "ferry-rope", name: "A bit of rope", nameJa: "渡しの縄" }
+      : { id: "bow-view", name: "Bow ticket", nameJa: "舳先の半券" });
   }
   if (choice.dango) {
     const kusa = prog.flags.lastIndexOf("kusa") > prog.flags.lastIndexOf("mita");

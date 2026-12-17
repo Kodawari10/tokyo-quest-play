@@ -713,7 +713,7 @@ const MISSIONS = [
   {
     id: "xmas-cake", secret: false, glyph: "bowl", area: "Shibuya", areaJa: "渋谷",
     title: "Strawberry shortcake", titleJa: "クリスマスケーキ",
-    when: { ranges: [{ month: 12, from: 24, to: 25 }] },
+    when: { ranges: [{ month: 12, from: 17, to: 25 }] },
     blurb: "The convenience-store shortcake, the one with strawberries on top.",
     verb: "Reserve", verbJa: "受け取る", kind: "confirm",
     prompt: "It is by the register, in a box. No special brand, just the seasonal cake.",
@@ -723,7 +723,7 @@ const MISSIONS = [
   {
     id: "xmas-lights", secret: false, glyph: "lantern", area: "Marunouchi", areaJa: "丸の内",
     title: "Eve illumination", titleJa: "イブの灯り",
-    when: { ranges: [{ month: 12, from: 24, to: 25 }] },
+    when: { ranges: [{ month: 12, from: 17, to: 25 }] },
     blurb: "A short walk under the winter trees on Marunouchi Naka-dori.",
     verb: "Walk", verbJa: "歩く", kind: "confirm",
     prompt: "The trees are already lit. Tonight they feel closer.",
@@ -806,6 +806,48 @@ const MISSIONS = [
     reward: "The mugwort is gentle. You eat it before the gate.",
     tipTitle: "Local tip",
     tip: "Takagiya is node/1883572044 on the Taishakuten approach. Kusa dango is the sweet that shop is known for."
+  },
+  {
+    id: "gen-wait", secret: false, glyph: "stream", area: "Shibamata", areaJa: "江戸川",
+    title: "Waiting on the rope", titleJa: "げんの縄",
+    blurb: "Gen, the Yagiri boatman, waits with the next crossing.",
+    verb: "Wait", verbJa: "待つ", kind: "confirm",
+    prompt: "The next boat is not here. He keeps a hand on the rope.",
+    promptJa: "次の船", button: "Wait with him", buttonJa: "一緒に",
+    reward: "The river keeps moving. He does not hurry it."
+  },
+  {
+    id: "gen-fare", secret: false, glyph: "stream", area: "Shibamata", areaJa: "江戸川",
+    title: "The return fare", titleJa: "帰りの渡し",
+    blurb: "Gen ties up. What he gives you depends on the first crossing.",
+    verb: "Step off", verbJa: "降りる", kind: "confirm",
+    prompt: "One more knot, then the bank.",
+    promptJa: "結び", button: "Step off", buttonJa: "降りる",
+    reward: "The rope goes back on its peg."
+  },
+  {
+    id: "soup-curry", secret: false, glyph: "bowl", area: "Shimokitazawa", areaJa: "下北沢",
+    title: "Soup curry", titleJa: "スープカレー",
+    blurb: "A soup-curry shop a short walk south of the station. The sign is the menu.",
+    verb: "Order", verbJa: "頼む", kind: "confirm",
+    prompt: "The bowl is deep. You do not invent a topping.",
+    promptJa: "無添加", button: "Take a bowl", buttonJa: "一杯",
+    reward: "Steam, and the street still loud outside.",
+    tipTitle: "Local tip",
+    tip: "The shop is node/14112191401, named 無添加薬膳スープカレー. This stop is that shop, not a made-up dish list."
+  },
+  {
+    id: "present", secret: false, glyph: "lantern", area: "Shibuya", areaJa: "渋谷",
+    title: "A small exchange", titleJa: "贈り物",
+    when: { ranges: [{ month: 12, from: 17, to: 25 }] },
+    blurb: "A friend stops by the room with something wrapped.",
+    verb: "Trade", verbJa: "渡す", kind: "choice",
+    prompt: "The paper is plain. The choice is yours.",
+    promptJa: "包み",
+    choices: [
+      { id: "mikan", label: "みかん", sub: "Mikan", line: "They laugh and leave a pair of warm socks." },
+      { id: "star", label: "折り紙", sub: "A star", line: "They leave a tiny bell in return." }
+    ]
   },
   {
     id: "yagiri", secret: true, glyph: "stream", area: "Shibamata", areaJa: "江戸川",
@@ -949,10 +991,10 @@ const MISSIONS = [
     id: "records", secret: false, glyph: "lane", area: "Shimokitazawa", areaJa: "下北沢",
     title: "Record crates", titleJa: "レコード",
     blurb: "Jet Set Records. Sleeves, a listening corner, no hurry.",
-    verb: "Flip", verbJa: "めくる", kind: "confirm",
-    prompt: "The jackets are worn in the right way.",
-    promptJa: "ジャケット", button: "Listen to one", buttonJa: "一曲",
-    reward: "You leave without a record, and with the song anyway."
+    verb: "Flip", verbJa: "めくる", kind: "crate",
+    prompt: "Find the sleeve that matches the color on the card.",
+    promptJa: "ジャケット",
+    reward: "You leave without buying it, and with the song anyway."
   },
   {
     id: "shinryu", secret: true, glyph: "torii", area: "Shimokitazawa", areaJa: "下北沢",
@@ -1112,6 +1154,10 @@ const EXTRA_PLACES = [
   { id: "takagiya", mission: "dango", name: "Takagiya", nameJa: "高木屋老舗", areaJa: "柴又", lat: 35.75776, lng: 139.87659, osm: "node/1883572044", radius: 28 },
   { id: "taishakuten", mission: "shibamata", name: "Shibamata Taishakuten", nameJa: "柴又帝釈天", areaJa: "柴又", lat: 35.75842, lng: 139.87874, osm: "way/60617246", radius: 40 },
   { id: "yagiri-ferry", mission: "yagiri", name: "Yagiri ferry", nameJa: "矢切の渡し", areaJa: "江戸川", lat: 35.76715, lng: 139.88663, osm: "node/771512708", radius: 40 },
+  { id: "gen-rope", mission: "gen-wait", name: "Gen's rope", nameJa: "げんの縄", areaJa: "江戸川", lat: 35.76728, lng: 139.8865, osm: "node/771512708", radius: 36 },
+  { id: "gen-return", mission: "gen-fare", name: "Return fare", nameJa: "帰りの渡し", areaJa: "江戸川", lat: 35.76702, lng: 139.88678, osm: "node/771512708", radius: 36 },
+  { id: "soup-curry-shop", mission: "soup-curry", name: "Soup curry", nameJa: "無添加薬膳スープカレー", areaJa: "下北沢", lat: 35.6592395, lng: 139.6676248, osm: "node/14112191401", radius: 32 },
+  { id: "room-gift", mission: "present", name: "A wrapped gift", nameJa: "贈り物", areaJa: "渋谷", lat: 35.6597, lng: 139.7025, osm: "player-home", radius: 28 },
   { id: "akagi", mission: "amazake", name: "Akagi Shrine", nameJa: "赤城神社", areaJa: "神楽坂", lat: 35.70461, lng: 139.7361, osm: "way/143516722", radius: 40 },
   { id: "tsukuda-bridge", mission: "sumida-dusk", name: "Tsukuda Bridge", nameJa: "佃大橋", areaJa: "月島", lat: 35.66791, lng: 139.78105, osm: "way/131156028", radius: 50 },
   { id: "gigo5", mission: "arcade", name: "GiGO Akihabara 5", nameJa: "GiGO秋葉原5号館", areaJa: "秋葉原", lat: 35.6987515, lng: 139.770659, osm: "node/7656396948", radius: 40, repeat: true },

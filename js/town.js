@@ -122,6 +122,28 @@ function syncLounge() {
     w.marker.setLngLat(pathPoint(YANAKA_CAT_PATH, w.t));
   });
 }
+const KIYOSUMI_PARK = [
+  [35.68122, 139.79865], [35.67966, 139.79882], [35.67916, 139.79843], [35.67863, 139.79802],
+  [35.67857, 139.7981], [35.67851, 139.79805], [35.6785, 139.79791], [35.67856, 139.79777],
+  [35.67866, 139.79757], [35.67895, 139.79685], [35.67919, 139.797], [35.67936, 139.79661],
+  [35.6796, 139.79667], [35.6803, 139.79689], [35.68071, 139.79702], [35.68092, 139.79708],
+  [35.68115, 139.79713]
+];
+function kiyosumiPondRing() {
+  let lat = 0;
+  let lng = 0;
+  for (let i = 0; i < KIYOSUMI_PARK.length; i++) { lat += KIYOSUMI_PARK[i][0]; lng += KIYOSUMI_PARK[i][1]; }
+  lat /= KIYOSUMI_PARK.length;
+  lng /= KIYOSUMI_PARK.length;
+  const ring = [];
+  for (let i = 0; i < KIYOSUMI_PARK.length; i++) {
+    const p = KIYOSUMI_PARK[i];
+    ring.push([lat + (p[0] - lat) * 0.42, lng + (p[1] - lng) * 0.42]);
+  }
+  return ring;
+}
+const KIYOSUMI_POND = kiyosumiPondRing();
+function pondPathLength() { return KIYOSUMI_POND.length; }
 let pondLife = [];
 let pondTick = 0;
 function syncPond() {
@@ -144,11 +166,8 @@ function syncPond() {
   pondTick = (pondTick + 1) % 6;
   if (pondTick) return;
   pondLife.forEach((w) => {
-    w.t = (w.t + 0.04) % 1;
-    const east = -16 + w.t * 32;
-    const north = w.kind === "heron" ? 10 : Math.sin(w.t * 6.2) * 7;
-    const at = townOffset(35.67986, 139.79772, east, north);
-    w.marker.setLngLat([at.lng, at.lat]);
+    w.t = (w.t + (w.kind === "heron" ? 0.008 : 0.014)) % 1;
+    w.marker.setLngLat(pathPoint(KIYOSUMI_POND, w.t));
   });
 }
 

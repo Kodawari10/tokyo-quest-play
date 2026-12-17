@@ -836,6 +836,15 @@ const SCENE_BUILDERS = {
       <rect x="760" y="262" width="8" height="50" fill="#3a3048"/>
       <rect x="40" y="360" width="90" height="40" rx="6" fill="#c45c4a"/>
       <rect x="150" y="370" width="70" height="30" rx="6" fill="#e7c48a"/>
+      <rect x="250" y="348" width="14" height="22" rx="6" fill="#e15b5b"/>
+      <rect x="430" y="352" width="14" height="22" rx="6" fill="#ffb15a"/>
+      <rect x="640" y="356" width="14" height="22" rx="6" fill="#e15b5b"/>
+      <circle cx="300" cy="400" r="8" fill="#ffe3cf"/>
+      <rect x="292" y="408" width="16" height="18" rx="4" fill="#f4b7c8"/>
+      <circle cx="360" cy="404" r="8" fill="#ffe3cf"/>
+      <rect x="352" y="412" width="16" height="18" rx="4" fill="#ffe08a"/>
+      <circle cx="500" cy="398" r="8" fill="#ffe3cf"/>
+      <rect x="492" y="406" width="16" height="18" rx="4" fill="#9ad7ff"/>
       ${hero(820, 470, 0.7)}
       ${sign("隅田")}`);
   },
@@ -964,3 +973,7 @@ function renderScene(missionId) {
   const build = SCENE_BUILDERS[missionId] || SCENE_BUILDERS.scramble;
   return build().replace("</svg>", sceneDress(missionId) + "</svg>");
 }
+SCENE_BUILDERS["gen-wait"] = SCENE_BUILDERS.yagiri;
+SCENE_BUILDERS["gen-fare"] = SCENE_BUILDERS.yagiri;
+SCENE_BUILDERS["soup-curry"] = SCENE_BUILDERS.curry;
+SCENE_BUILDERS.present = SCENE_BUILDERS.kotatsu;
