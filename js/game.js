@@ -299,7 +299,9 @@ function save() {
     snowHoldDate: state.snowHoldDate || "",
     doorPine: !!state.doorPine,
     energy: state.energy == null ? 3 : state.energy,
-    energySpent: state.energySpent || 0
+    energySpent: state.energySpent || 0,
+    yuzuDate: state.yuzuDate || "",
+    emas: state.emas || []
   };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* ignore quota */ }
   movedSinceSave = false;
@@ -584,7 +586,7 @@ function step(dt) {
     if (!state.userPanned) {
       const narrow = window.innerWidth < 520;
       const now = performance.now();
-      showStep = !narrow || now - lastJump > 48;
+      showStep = !narrow || now - lastJump > 100;
       if (showStep) {
         map.jumpTo({ center: [state.lng, state.lat] });
         lastJump = now;
@@ -619,7 +621,7 @@ function step(dt) {
     sp.classList.toggle("yawn", restPose === "yawn");
     sp.classList.toggle("nap", restPose === "nap");
     sp.classList.toggle("wake", restPose === "wake");
-    const glance = nearbyPlace();
+    const glance = stepNear;
     sp.classList.toggle("look-east", !moving && !!glance && glance.lng > state.lng);
     sp.classList.toggle("look-west", !moving && !!glance && glance.lng <= state.lng);
     sp.classList.toggle("cold", state.hour < 9 || state.hour >= 19 || seasonId() === "fuyu");
@@ -644,9 +646,21 @@ function step(dt) {
       if (bubble.textContent !== word) bubble.textContent = word;
     } else if (bubble) bubble.remove();
   }
+  stepNear = nearbyPlace();
   updateBubble();
   updateCompass();
   updateArea();
+}
+let stepNear = null;
+let narrowUi = false;
+let narrowUiAt = 0;
+function uiNarrow() {
+  const now = performance.now();
+  if (now - narrowUiAt > 600) {
+    narrowUi = window.matchMedia("(max-width: 860px)").matches;
+    narrowUiAt = now;
+  }
+  return narrowUi;
 }
 
 function nearbyPlace() {
@@ -669,7 +683,7 @@ function nearbyPlace() {
 function updateBubble() {
   const el = document.getElementById("bubble");
   if (state.busy) { el.hidden = true; return; }
-  const p = nearbyPlace();
+  const p = stepNear;
   if (!p) { el.hidden = true; el.dataset.place = ""; return; }
   const m = missionById(p.mission);
   el.hidden = false;
@@ -697,8 +711,10 @@ function updateCompass() {
   const place = nearestPlace(mission.id, here());
   if (!place) { el.hidden = true; return; }
   el.hidden = false;
-  const narrow = window.matchMedia("(max-width: 860px)").matches;
-  document.getElementById("compass-title").textContent = narrow ? mission.titleJa : mission.titleJa + " · " + mission.title;
+  const narrow = uiNarrow();
+  const title = narrow ? mission.titleJa : mission.titleJa + " · " + mission.title;
+  const titleEl = document.getElementById("compass-title");
+  if (titleEl.textContent !== title) titleEl.textContent = title;
   const placeName = narrow ? place.nameJa : place.name;
   document.getElementById("compass-dist").textContent = formatDist(dist(here(), place)) + " · " + placeName;
   const lat = ((state.lat + place.lat) / 2) * Math.PI / 180;
@@ -711,7 +727,7 @@ function updateArea() {
   const s = nearestStation(here());
   const d = dist(here(), s);
   const label = d < 1200 ? s.nameJa + " " + s.name : "東京 Tokyo";
-  const narrow = window.matchMedia("(max-width: 860px)").matches;
+  const narrow = uiNarrow();
   const text = narrow
     ? label + " · " + countDone(everyday()) + "/" + everyday().length + " · " + countDone(secrets()) + "/" + secrets().length
     : label + " · " + rankName();
@@ -733,7 +749,8 @@ function renderHud() {
   const fest = typeof festivalNow === "function" ? festivalNow() : null;
   const festLabel = fest ? " · " + festivalSpec().nameJa + (fest.done ? " まつり" : " " + fest.progress + "/3") : "";
   const hearts = "♥".repeat(state.energy ?? 3) + "♡".repeat(Math.max(0, 3 - (state.energy ?? 3)));
-  if (pocket) pocket.textContent = "¥" + state.yen + " · " + clockLabel() + " · " + hearts + festLabel;
+  const yuzu = state.yuzuDate === dateKey() ? " · ゆず" : "";
+  if (pocket) pocket.textContent = "¥" + state.yen + " · " + clockLabel() + " · " + hearts + festLabel + yuzu;
   const hanabiBtn = document.getElementById("btn-hanabi");
   if (hanabiBtn) {
     const nearRiver = dist(here(), { lat: 35.714, lng: 139.8018 }) < 1600;
@@ -1188,9 +1205,46 @@ function startScoop() {
     };
   });
 }
+function spawnFinale(w, h, waterY, phone) {
+  const n = phone ? 8 : 14;
+  const bursts = [
+    { x: w * 0.3, y: h * 0.2, kind: "willow" },
+    { x: w * 0.52, y: h * 0.16, kind: "heart" },
+    { x: w * 0.72, y: h * 0.22, kind: "star" }
+  ];
+  for (let b = 0; b < bursts.length; b++) {
+    const burst = bursts[b];
+    for (let i = 0; i < n; i++) {
+      let vx = 0;
+      let vy = 0;
+      if (burst.kind === "willow") {
+        const a = -0.4 + (2.4 * i) / n;
+        vx = Math.cos(a) * 20;
+        vy = Math.abs(Math.sin(a)) * 34 + 8;
+      } else if (burst.kind === "heart") {
+        const t = (Math.PI * 2 * i) / n;
+        vx = 16 * Math.pow(Math.sin(t), 3) * 1.5;
+        vy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 1.5;
+      } else {
+        const a = -Math.PI / 2 + (i % 5) * (Math.PI * 2 / 5);
+        const sp = i < 5 ? 36 : 18;
+        vx = Math.cos(a) * sp;
+        vy = Math.sin(a) * sp;
+      }
+      hanabiSparks.push({
+        x: burst.x, y: burst.y, vx: vx, vy: vy, life: 1.15,
+        color: burst.kind === "heart" ? "#ff8fb3" : "#ffe08a",
+        reflectY: waterY, spawnY: burst.y, onRiver: true, shimmer: i % 3 === 0
+      });
+    }
+  }
+}
 const hanabiSparks = [];
 let hanabiFrame = 0;
 let hanabiPaused = 0;
+let hanabiEnds = 0;
+let hanabiNext = 0;
+let hanabiFinale = false;
 
 function startHanabi() {
   const root = document.getElementById("hanabi");
@@ -1235,9 +1289,12 @@ function startHanabi() {
   hanabiSparks.length = 0;
   const colors = ["#ffe08a", "#ff8fb3", "#fff6ea", "#9ad7ff", "#b7f0c8", "#ffb15a"];
   const started = performance.now();
-  let ends = started + 38000;
-  let nextBoom = started + 280;
+  hanabiEnds = started + 38000;
+  hanabiNext = started + 280;
+  hanabiFinale = false;
   hanabiPaused = 0;
+  const cheer = document.getElementById("hanabi-cheer");
+  if (cheer) cheer.hidden = true;
   const ctx = canvas.getContext("2d");
   let waterPts = [];
   let waterAt = 0;
@@ -1276,11 +1333,11 @@ function startHanabi() {
     }
     if (hanabiPaused) {
       const skip = now - hanabiPaused;
-      ends += skip;
-      nextBoom += skip;
+      hanabiEnds += skip;
+      hanabiNext += skip;
       hanabiPaused = 0;
     }
-    if (now > ends) { stopHanabi(); return; }
+    if (now > hanabiEnds) { stopHanabi(); return; }
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     const dpr = window.innerWidth < 520 ? 1 : Math.min(1.25, window.devicePixelRatio || 1);
@@ -1297,7 +1354,16 @@ function startHanabi() {
     if (now - waterAt > 500) { sampleRiver(); waterAt = now; }
     const waterY = h * 0.58;
     const sparkCap = window.innerWidth < 520 ? 36 : 64;
-    if (now >= nextBoom && hanabiSparks.length < sparkCap) {
+    const phone = window.innerWidth < 520;
+    if (!hanabiFinale && now > hanabiEnds - 4500) {
+      hanabiFinale = true;
+      spawnFinale(w, h, waterY, phone);
+      hanabiEnds = now + 3400;
+      hanabiNext = hanabiEnds + 1000;
+      const note = document.getElementById("hanabi-cheer");
+      if (note) note.hidden = false;
+    }
+    if (now >= hanabiNext && hanabiSparks.length < sparkCap && !hanabiFinale) {
       let x = w * (0.16 + Math.random() * 0.68);
       let y = h * (0.08 + Math.random() * 0.26);
       let reflectY = waterY;
@@ -1320,7 +1386,7 @@ function startHanabi() {
         hanabiSparks.push(spark);
       }
       if (shape !== 1) hanabiSparks.push({ x: x, y: y, vx: 40, vy: 0, life: 1, color: color, ring: true, reflectY: reflectY, spawnY: y, onRiver: onRiver });
-      nextBoom = now + 700 + Math.random() * 450;
+      hanabiNext = now + 700 + Math.random() * 450;
     }
     for (let i = hanabiSparks.length - 1; i >= 0; i--) {
       const s = hanabiSparks[i];
@@ -1351,9 +1417,9 @@ function startHanabi() {
       }
       const ry = (s.reflectY || waterY) + (s.y - (s.spawnY || s.y)) * 0.15;
       if (s.onRiver && ry > h * 0.35 && ry < h * 0.92) {
-        ctx.globalAlpha = Math.max(0, s.life) * 0.28;
+        ctx.globalAlpha = Math.max(0, s.life) * (s.shimmer ? 0.45 : 0.28);
         ctx.beginPath();
-        ctx.ellipse(s.x, ry, 2.4, 1.1, 0, 0, Math.PI * 2);
+        ctx.ellipse(s.x, ry, s.shimmer ? 7 : 2.4, s.shimmer ? 2.2 : 1.1, 0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -1374,6 +1440,8 @@ function stopHanabi() {
   hanabiSparks.length = 0;
   const root = document.getElementById("hanabi");
   if (root) root.hidden = true;
+  const cheer = document.getElementById("hanabi-cheer");
+  if (cheer) cheer.hidden = true;
   renderHud();
 }
 
@@ -1842,9 +1910,22 @@ function renderCard() {
   const badge = m.secret ? '<span class="badge">ひみつ Local secret</span>' : "";
   let controls = "";
   if (cardMode === "fortune" || m.kind === "fortune") {
-    controls = `<p>${esc(m.promptJa || "おみくじ")}</p><p class="sub">${esc(m.prompt || "Draw a fortune.")}</p>
-      <label class="sub">絵馬 <input id="ema-wish" maxlength="24" placeholder="小さな願い"></label>
-      <button class="btn primary" data-fortune="1" style="width:100%">おみくじを引く Draw</button>`;
+    emaStamp = "";
+    const rack = emaPlaques().map((p) => `<i>${esc(p.wish.slice(0, 6))}</i>`).join("");
+    controls = `<div class="ema-card">
+      <p>${esc(m.promptJa || "絵馬")}</p>
+      <p class="sub">Pick a stamp, write a short wish, and hang the plaque.</p>
+      <div class="ema-stamps">
+        <button type="button" data-ema="daruma">達磨</button>
+        <button type="button" data-ema="crane">鶴</button>
+        <button type="button" data-ema="calico">三毛</button>
+        <button type="button" data-ema="sakura">桜</button>
+        <button type="button" data-ema="fuji">富士</button>
+      </div>
+      <input id="ema-wish" maxlength="24" placeholder="小さな願い">
+      <div class="ema-rack" id="ema-rack">${rack}</div>
+      <button class="btn primary" id="ema-hang" type="button" style="width:100%">掛ける Hang</button>
+    </div>`;
   } else if (m.kind === "choice") {
     controls = `<p>${esc(m.promptJa)}</p><p class="sub">${esc(m.prompt)}</p><div class="choices">` +
       m.choices.map((c) => `<button class="choice" data-choice="${esc(c.id)}"><b>${esc(c.label)}</b><span>${esc(c.sub)}</span></button>`).join("") +
@@ -1915,6 +1996,15 @@ function renderCard() {
       <p id="hop-wet" hidden>びしょびしょ</p>
       <button class="btn primary" id="hop-jump" type="button" style="width:100%">跳ぶ Jump</button>`;
     requestAnimationFrame(runHop);
+  } else if (m.kind === "sketch") {
+    sketchFound = {};
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <div class="sketch-cats">
+        <button type="button" data-catspot="steps">石段</button>
+        <button type="button" data-catspot="awning">日よけ</button>
+        <button type="button" data-catspot="roof">屋根</button>
+      </div>
+      <p id="sketch-count">0 / 3</p>`;
   } else if (m.kind === "crate") {
     crateWant = 1;
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
@@ -2196,6 +2286,13 @@ let hopFrame = 0;
 let hopN = 0;
 let hopMiss = 0;
 let crateWant = 1;
+let emaStamp = "";
+let sketchFound = {};
+const EMA_SEED = [{ stamp: "crane", wish: "無事に" }, { stamp: "sakura", wish: "また来年" }];
+function emaPlaques() {
+  const mine = Array.isArray(state.emas) ? state.emas : [];
+  return EMA_SEED.concat(mine).slice(-6);
+}
 function runHop() {
   const dot = document.getElementById("hop-dot");
   if (!dot) { hopFrame = 0; return; }
@@ -2341,7 +2438,15 @@ function finish(detailLine) {
     giveToy({ id: "mikan-charm", name: "Mikan charm", nameJa: "みかんのお守り" });
   }
   if (m.id === "alley-sento") giveToy({ id: "tenugui", name: "Bath towel", nameJa: "手ぬぐい" });
-  if (m.id === "yuzu-yu") giveToy({ id: "kabocha", name: "Kabocha", nameJa: "かぼちゃ" });
+  if (m.id === "yuzu-yu") {
+    giveToy({ id: "kabocha", name: "Kabocha", nameJa: "かぼちゃ" });
+    giveToy({ id: "yuzu-towel", name: "Yuzu towel", nameJa: "ゆずの手ぬぐい" });
+    state.yuzuDate = dateKey();
+    state.emote = "♨";
+    state.energy = 3;
+  }
+  if (m.id === "menchi") giveToy({ id: "croquette", name: "Croquette", nameJa: "コロッケ" });
+  if (m.id === "cat-sketch") giveToy({ id: "yanaka-cat-friend", name: "Yanaka cat friend", nameJa: "谷中の猫ともだち" });
   if (m.id === "hagoita") giveToy({ id: "hagoita", name: "Battledore", nameJa: "羽子板" });
   if (m.id === "osoji") state.doorPine = true;
   if (m.id === "oden" || m.id === "taiyaki-oji" || m.id === "amazake") {
@@ -2422,6 +2527,9 @@ function bind() {
     const pull = e.target.closest("#gacha-pull");
     const fortune = e.target.closest("[data-fortune]");
     const crate = e.target.closest("[data-crate]");
+    const emaBtn = e.target.closest("[data-ema]");
+    const emaHang = e.target.closest("#ema-hang");
+    const catSpot = e.target.closest("[data-catspot]");
     const tale = e.target.closest("[data-tale]");
     const snap = e.target.closest("#snap-scene");
     const enterArcade = e.target.closest("#arcade-enter");
@@ -2521,6 +2629,27 @@ function bind() {
       }
     } else if (pull) {
       pullGacha();
+    } else if (emaBtn) {
+      emaStamp = emaBtn.dataset.ema;
+      document.querySelectorAll("[data-ema]").forEach((b) => b.classList.toggle("on", b === emaBtn));
+    } else if (emaHang) {
+      if (!emaStamp) { showToast("Pick a stamp first."); return; }
+      const wishEl = document.getElementById("ema-wish");
+      const wish = wishEl && wishEl.value ? wishEl.value.slice(0, 24) : "小さな願い";
+      if (!state.emas) state.emas = [];
+      state.emas.push({ stamp: emaStamp, wish: wish });
+      state.emas = state.emas.slice(-6);
+      giveToy({ id: "ema-" + emaStamp, name: "Ema", nameJa: "絵馬" });
+      finish("The plaque hangs with the others. Wish: " + wish);
+    } else if (catSpot) {
+      const id = catSpot.dataset.catspot;
+      if (sketchFound[id]) { showToast("That cat stirred. Leave it."); return; }
+      sketchFound[id] = true;
+      catSpot.classList.add("on");
+      const n = Object.keys(sketchFound).length;
+      const count = document.getElementById("sketch-count");
+      if (count) count.textContent = n + " / 3";
+      if (n >= 3) finish("Three sleeping cats, drawn without waking them.");
     } else if (crate) {
       if (Number(crate.dataset.crate) === crateWant) finish("The blue sleeve. You leave it in the crate.");
       else showToast("Not that jacket.");
@@ -3144,6 +3273,8 @@ function bootSelect() {
     state.doorPine = false;
     state.energy = 3;
     state.energySpent = 0;
+    state.yuzuDate = "";
+    state.emas = [];
     save();
     startGame(false);
   });
@@ -3195,7 +3326,9 @@ function bootSelect() {
       snowHoldDate: data.snowHoldDate || "",
       doorPine: !!data.doorPine,
       energy: data.energy == null ? 3 : data.energy,
-      energySpent: data.energySpent || 0
+      energySpent: data.energySpent || 0,
+      yuzuDate: data.yuzuDate || "",
+      emas: Array.isArray(data.emas) ? data.emas : []
     });
     backfillStamps();
     startGame(true);

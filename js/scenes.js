@@ -667,6 +667,7 @@ const SCENE_BUILDERS = {
   menchi() {
     return stage("menchi", "#fff1df", "#f7c3d4", `
       ${dressRoof(60, 40, 200, "#c45c4a")}
+      <ellipse class="steam" cx="200" cy="200" rx="16" ry="6" fill="#fff"/>
       <ellipse cx="200" cy="230" rx="36" ry="14" fill="#e07a4a"/>
       <circle cx="430" cy="250" r="16" fill="#f4b7c8"/>
       <circle cx="424" cy="248" r="1.4" fill="#5c4652"/>
@@ -973,6 +974,43 @@ function renderScene(missionId) {
   const build = SCENE_BUILDERS[missionId] || SCENE_BUILDERS.scramble;
   return build().replace("</svg>", sceneDress(missionId) + "</svg>");
 }
+SCENE_BUILDERS.yuyake = function () {
+  return stage("yuyake", "#f0a070", "#e7c48a", `
+      <rect x="80" y="180" width="800" height="18" fill="#c4b8a8"/>
+      <rect x="120" y="220" width="720" height="16" fill="#d7c4a8"/>
+      <rect x="160" y="260" width="640" height="16" fill="#c4b8a8"/>
+      <ellipse cx="240" cy="210" rx="16" ry="8" fill="#f4b7c8"/>
+      <ellipse cx="520" cy="250" rx="18" ry="8" fill="#e7c48a"/>
+      <ellipse cx="700" cy="248" rx="14" ry="7" fill="#fff"/>
+      ${hero(820, 460, 0.75)}
+      ${sign("夕焼")}`);
+};
+SCENE_BUILDERS["cat-sketch"] = function () {
+  return stage("cats", "#fff1df", "#f4b7c8", `
+      <rect x="80" y="200" width="160" height="20" fill="#c4b8a8"/>
+      <ellipse cx="140" cy="190" rx="18" ry="8" fill="#f4b7c8"/>
+      <rect x="400" y="160" width="120" height="16" fill="#e7c9a8"/>
+      <ellipse cx="450" cy="150" rx="16" ry="8" fill="#e7c48a"/>
+      <ellipse cx="700" cy="180" rx="20" ry="9" fill="#fff"/>
+      ${hero(200, 470, 0.8)}
+      ${sign("写生")}`);
+};
+SCENE_BUILDERS["hana-shop"] = SCENE_BUILDERS["hana-carve"] = function () {
+  return stage("hana", "#fff6ea", "#c45c4a", `
+      <rect x="180" y="160" width="200" height="120" fill="#f3e2cf"/>
+      <rect x="220" y="200" width="40" height="28" fill="#e07a4a"/>
+      <rect x="280" y="200" width="40" height="28" fill="#ffe08a"/>
+      ${hero(640, 480, 0.85)}
+      ${sign("判子")}`);
+};
+SCENE_BUILDERS["nezu-lane"] = function () {
+  return stage("nezu", "#e7f0d8", "#e15b5b", `
+      ${dressTorii(220, 70, 1)}
+      <rect x="80" y="220" width="90" height="70" rx="8" fill="#f7efe4"/>
+      <rect x="700" y="200" width="80" height="80" rx="8" fill="#fff"/>
+      ${hero(480, 470, 0.8)}
+      ${sign("根津")}`);
+};
 SCENE_BUILDERS["gen-wait"] = SCENE_BUILDERS.yagiri;
 SCENE_BUILDERS["gen-fare"] = SCENE_BUILDERS.yagiri;
 SCENE_BUILDERS["soup-curry"] = SCENE_BUILDERS.curry;

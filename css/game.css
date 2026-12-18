@@ -182,7 +182,18 @@ button { cursor: pointer; }
 #hanabi-bank .stall { position: absolute; bottom: 0; width: 58px; height: 30px; border-radius: 8px 8px 0 0; background: #c45c4a; color: #fff6ea; font-size: 11px; display: grid; place-items: center; }
 #hanabi-bank .stall.left { left: 4%; }
 #hanabi-bank .stall.right { right: 4%; background: #e7c48a; color: #5c4652; }
+#hanabi-cheer {
+  position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%);
+  margin: 0; padding: 6px 14px; border-radius: 16px; background: #fff6ea; color: #5c4652; font-weight: 700;
+}
+#hanabi-cheer[hidden] { display: none; }
 #hanabi-bank .stroll { position: absolute; bottom: 26px; width: 22px; height: 30px; animation: bank-walk 22s linear infinite; }
+.ema-card { background: #e7c48a; border-radius: 8px 8px 18px 18px; padding: 10px; margin: 8px 0; }
+.ema-stamps, .sketch-cats { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.ema-stamps button, .sketch-cats button { border: 0; border-radius: 12px; background: #fff6ea; padding: 8px 10px; }
+.ema-stamps button.on, .sketch-cats button.on { background: #f4b7c8; }
+.ema-rack { display: flex; gap: 4px; min-height: 28px; align-items: flex-end; }
+.ema-rack i { display: block; background: #c45c4a; color: #fff6ea; border-radius: 3px 3px 0 0; padding: 4px 3px 2px; font-style: normal; font-size: 10px; }
 @keyframes bank-walk { from { left: -8%; } to { left: 108%; } }
 .hago-pad.partner.miss { opacity: 0.45; }
 #warm-meter { margin: 0 0 8px; cursor: pointer; }

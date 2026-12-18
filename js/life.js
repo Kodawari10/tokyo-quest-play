@@ -229,6 +229,20 @@ const STORIES = [
       { label: "Thank him", reply: "The ending matches where you sat on the way over.", flag: "ending-thanks", ferryGift: true, yen: 15 },
       { label: "Just step off", reply: "The ending is quieter, and the same keepsake.", flag: "ending-quiet", ferryGift: true, yen: 5 }
     ]}
+  ]},
+  { id: "hana", name: "Hana", nameJa: "はな", role: "Stamps", chapters: [
+    { on: "hana-shop", text: "Hana sets two blocks on the cloth. The winter stamp can be only one of them.", choices: [
+      { label: "The sleeping calico", reply: "She says the cat already lives on the steps.", flag: "calico", yen: 10 },
+      { label: "The paper lantern", reply: "She says the lantern is what the street looks like after four.", flag: "lantern", yen: 10 }
+    ]},
+    { on: "yuyake", text: "She asks if the steps were gold.", choices: [
+      { label: "Gold, and a cat on the third step", reply: "She smiles into the wood.", yen: 10 },
+      { label: "I only climbed halfway", reply: "She says halfway still sees the sky.", yen: 10 }
+    ]},
+    { on: "hana-carve", text: "The ink is wet. The block is the one you chose.", choices: [
+      { label: "Take the stamp", reply: "The ending is the motif you picked at the stall.", flag: "ending-stamp", stampGift: true, yen: 15 },
+      { label: "Ask her to keep a spare", reply: "The ending is the same stamp, and one left on her cloth.", flag: "ending-spare", stampGift: true, yen: 5 }
+    ]}
   ]}
 ];
 const LOCALS = STORIES;
@@ -417,6 +431,12 @@ function applyTale(choiceIndex) {
     giveToy(soy
       ? { id: "senbei-soy", name: "Soy senbei bag", nameJa: "しょうゆせんべい" }
       : { id: "senbei-zarame", name: "Zarame senbei bag", nameJa: "ざらめせんべい" });
+  }
+  if (choice.stampGift) {
+    const calico = prog.flags.lastIndexOf("calico") > prog.flags.lastIndexOf("lantern");
+    giveToy(calico
+      ? { id: "stamp-calico", name: "Calico stamp", nameJa: "三毛猫の判" }
+      : { id: "stamp-lantern", name: "Lantern stamp", nameJa: "提灯の判" });
   }
   if (choice.ferryGift) {
     const rope = prog.flags.lastIndexOf("rope") > prog.flags.lastIndexOf("bow");

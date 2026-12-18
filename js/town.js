@@ -146,6 +146,27 @@ const KIYOSUMI_POND = kiyosumiPondRing();
 function pondPathLength() { return KIYOSUMI_POND.length; }
 let pondLife = [];
 let pondTick = 0;
+let stepCats = [];
+function syncStepCats() {
+  if (!map) return;
+  const dusk = state.hour >= 15 && state.hour < 19;
+  const near = dusk && map.getZoom() >= 16 && dist(here(), { lat: 35.72765, lng: 139.76717 }) < 180;
+  if (!near) {
+    stepCats.forEach((w) => { w.el.style.display = "none"; });
+    return;
+  }
+  if (!stepCats.length) {
+    [[8, 4], [-6, -8], [16, -2]].forEach((spot, i) => {
+      const el = document.createElement("div");
+      el.className = "critter lounge";
+      el.innerHTML = critterSvg("lounge");
+      const at = townOffset(35.72765, 139.76717, spot[0], spot[1]);
+      const marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([at.lng, at.lat]).addTo(map);
+      stepCats.push({ el: el, marker: marker });
+    });
+  }
+  stepCats.forEach((w) => { w.el.style.display = ""; });
+}
 function syncPond() {
   if (!map) return;
   const near = map.getZoom() >= 15.6 && dist(here(), { lat: 35.67986, lng: 139.79772 }) < 280;
@@ -1225,6 +1246,7 @@ function syncTown() {
   syncYokocho();
   syncLounge();
   syncPond();
+  syncStepCats();
   syncImo();
   const z = map.getZoom();
   if (z < 15.8) {

@@ -341,6 +341,56 @@ const MISSIONS = [
     tip: "Harmonica Yokocho got its name because the tight row of stalls looked like the holes of a harmonica. It sits against Kichijoji station and feeds the people who actually live on the Chuo line. Less of a postcard than Golden Gai, more of a weeknight."
   },
   {
+    id: "yuyake", secret: false, glyph: "lane", area: "Yanaka", areaJa: "谷中",
+    title: "Sunset steps", titleJa: "夕やけだんだん",
+    blurb: "Yuyake Dandan, the steps at the Nippori end of Yanaka Ginza. Cats take the warm stones.",
+    verb: "Climb", verbJa: "のぼる", kind: "confirm",
+    prompt: "At golden hour the steps go amber. The cats do not move.",
+    promptJa: "夕焼け", button: "Climb the steps", buttonJa: "のぼる",
+    reward: "The street below is still shopping. Up here it is just the sky.",
+    tipTitle: "Local tip",
+    tip: "Yuyake Dandan is way/33440592, the staircase at the Nippori end of Yanaka Ginza. People stop there for the sunset."
+  },
+  {
+    id: "cat-sketch", secret: false, glyph: "cat", area: "Yanaka", areaJa: "谷中",
+    title: "Cat sketchbook", titleJa: "猫の写生",
+    blurb: "Three sleepy cats on the steps, an awning, and a roof. Draw them without waking them.",
+    verb: "Sketch", verbJa: "描く", kind: "sketch",
+    prompt: "Tap each cat once. A second tap stirs them.",
+    promptJa: "起こさない"
+  },
+  {
+    id: "hana-shop", secret: false, glyph: "lane", area: "Yanaka", areaJa: "谷中",
+    title: "Stamp carver", titleJa: "花の判子",
+    blurb: "Hana carves a winter stamp for the neighborhood, from a tiny stall on Yanaka Ginza.",
+    verb: "Choose", verbJa: "選ぶ", kind: "confirm",
+    prompt: "The wood is warm from her hands. The motif is not decided yet.",
+    promptJa: "冬の判", button: "Look at the blocks", buttonJa: "木を見る",
+    reward: "She sets two blocks on the cloth: a sleeping calico, and a lantern.",
+    tipTitle: "Local tip",
+    tip: "Hana's stall is a character on the Yanaka Ginza lane, node/8691137817. It is not a separately surveyed shop."
+  },
+  {
+    id: "hana-carve", secret: false, glyph: "lane", area: "Yanaka", areaJa: "谷中",
+    title: "The finished stamp", titleJa: "できあがった判",
+    blurb: "Hana finishes the block you chose.",
+    verb: "Take", verbJa: "受け取る", kind: "confirm",
+    prompt: "The ink is still a little wet.",
+    promptJa: "判子", button: "Take the stamp", buttonJa: "受け取る",
+    reward: "The stamp matches the motif you picked."
+  },
+  {
+    id: "nezu-lane", secret: true, glyph: "torii", area: "Nezu", areaJa: "根津",
+    title: "Lane to Nezu", titleJa: "根津への路地",
+    blurb: "A quiet lane from Yanaka toward the Nezu Shrine entrance.",
+    verb: "Walk", verbJa: "歩く", kind: "confirm",
+    prompt: "The shops thin out. The torii is still a few turns away.",
+    promptJa: "根津の入口", button: "Take the lane", buttonJa: "路地へ",
+    reward: "You can hear the shrine before you see the gate.",
+    tipTitle: "Local tip",
+    tip: "The Nezu Shrine approach starts at node/506125580. This stop is that entrance lane, not the main hall."
+  },
+  {
     id: "yanaka", secret: true, glyph: "cat", area: "Yanaka", areaJa: "谷中",
     title: "Yanaka Ginza cats", titleJa: "谷中銀座",
     blurb: "The shitamachi shopping street, its cat mascot, and the sunset steps.",
@@ -703,12 +753,12 @@ const MISSIONS = [
   {
     id: "yuzu-yu", secret: false, glyph: "bath", area: "Yanaka", areaJa: "谷中",
     title: "Yuzu bath", titleJa: "ゆず湯",
-    when: { ranges: [{ month: 12, from: 21, to: 22 }] },
-    blurb: "Winter solstice at Asahi-yu. Yuzu in the water, and kabocha after.",
+    when: { ranges: [{ month: 12, from: 18, to: 23 }] },
+    blurb: "Winter solstice week at Asahi-yu. Yuzu in the water, December 18 through 23.",
     verb: "Soak", verbJa: "つかる", kind: "confirm",
-    prompt: "The yuzu bob. One sits on your head if you let it.",
-    promptJa: "冬至", button: "Sink in", buttonJa: "つかる",
-    reward: "You smell like citrus. The kabocha is soft and sweet."
+    prompt: "The yuzu bob in the steam. One sits on your head if you let it.",
+    promptJa: "ゆず湯", button: "Sink in", buttonJa: "つかる",
+    reward: "You smell like citrus. A yuzu towel, and the walk home is warmer."
   },
   {
     id: "xmas-cake", secret: false, glyph: "bowl", area: "Shibuya", areaJa: "渋谷",
@@ -1106,7 +1156,11 @@ const EXTRA_PLACES = [
   { id: "inokashira-boats", mission: "swan", name: "Inokashira boat rental", nameJa: "井の頭のボート場", areaJa: "井の頭", lat: 35.699528, lng: 139.577102, osm: "node/3105003219", radius: 40 },
   { id: "inokashira-benzaiten", mission: "benzaiten", name: "Inokashira Benzaiten", nameJa: "井の頭弁財天", areaJa: "井の頭", lat: 35.69955, lng: 139.57478, osm: "way/305689256", radius: 36 },
   { id: "yanaka", mission: "yanaka", name: "Yanaka Ginza", nameJa: "谷中銀座", areaJa: "谷中", lat: 35.727657, lng: 139.7669682, osm: "node/8691137817", radius: 46 },
-  { id: "yuyake", mission: "yanaka", name: "Yuyake Dandan", nameJa: "夕焼けだんだん", areaJa: "谷中", lat: 35.7276462, lng: 139.7671692, osm: "way/33440592", radius: 40 },
+  { id: "yuyake", mission: "yuyake", name: "Yuyake Dandan", nameJa: "夕焼けだんだん", areaJa: "谷中", lat: 35.7276462, lng: 139.7671692, osm: "way/33440592", radius: 40 },
+  { id: "hana-stall", mission: "hana-shop", name: "Hana's stall", nameJa: "花の判子", areaJa: "谷中", lat: 35.72755, lng: 139.76685, osm: "node/8691137817", radius: 28 },
+  { id: "hana-block", mission: "hana-carve", name: "Hana's stamp", nameJa: "できあがった判", areaJa: "谷中", lat: 35.72748, lng: 139.76695, osm: "node/8691137817", radius: 28 },
+  { id: "cat-sketch-stop", mission: "cat-sketch", name: "Cat sketch", nameJa: "猫の写生", areaJa: "谷中", lat: 35.7277, lng: 139.7667, osm: "node/8691137817", radius: 36 },
+  { id: "nezu-lane", mission: "nezu-lane", name: "Nezu approach", nameJa: "根津神社入口", areaJa: "根津", lat: 35.71999, lng: 139.76311, osm: "node/506125580", radius: 36 },
   { id: "kimura", mission: "dagashi", name: "Dagashiya Kimura-ya", nameJa: "駄菓子屋木村屋", areaJa: "千駄木", lat: 35.7258133, lng: 139.7642105, osm: "node/5429415035", radius: 34 },
   { id: "kemban", mission: "alleys", name: "Kemban Yokocho", nameJa: "見番横丁", areaJa: "神楽坂", lat: 35.7009942, lng: 139.7402043, osm: "way/92651467", radius: 40 },
   { id: "honda", mission: "alleys", name: "Honda Yokocho", nameJa: "本多横丁", areaJa: "神楽坂", lat: 35.7019633, lng: 139.7403036, osm: "way/141602069", radius: 40 },
