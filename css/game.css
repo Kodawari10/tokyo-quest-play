@@ -314,6 +314,13 @@ button { cursor: pointer; }
 }
 .kagami { position: absolute; left: 18%; bottom: 28%; width: 28px; height: 22px; border-radius: 8px 8px 4px 4px; background: #fff; box-shadow: 0 8px 0 #f0a050; }
 .critter.lounge { transform: rotate(-8deg); }
+.critter.pose-1 { transform: rotate(14deg) scale(0.92); }
+.critter.pose-2 { transform: scaleX(-1) rotate(-6deg); }
+#map.sky-gold::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: rgba(255, 176, 86, 0.12);
+}
+.ema-stamps button svg { width: 22px; height: 22px; display: block; margin: 0 auto 2px; }
 .usu-hand { transform-box: fill-box; transform-origin: center; }
 .usu-hand.turn { animation: usu-turn .42s ease; }
 @keyframes usu-turn { 50% { transform: rotate(55deg); } }

@@ -1015,3 +1015,20 @@ SCENE_BUILDERS["gen-wait"] = SCENE_BUILDERS.yagiri;
 SCENE_BUILDERS["gen-fare"] = SCENE_BUILDERS.yagiri;
 SCENE_BUILDERS["soup-curry"] = SCENE_BUILDERS.curry;
 SCENE_BUILDERS.present = SCENE_BUILDERS.kotatsu;
+SCENE_BUILDERS.manju = SCENE_BUILDERS["manju-back"] = function () {
+  return stage("manju", "#fff1df", "#e7c48a", `
+      <ellipse class="steam" cx="200" cy="180" rx="16" ry="6" fill="#fff"/>
+      <circle cx="200" cy="220" r="22" fill="#f7efe4" stroke="#e7c9a8"/>
+      <ellipse cx="360" cy="250" rx="18" ry="8" fill="#f4b7c8"/>
+      ${hero(640, 480, 0.85)}
+      ${sign("饅頭")}`);
+};
+SCENE_BUILDERS.michikusa = SCENE_BUILDERS.hyogo;
+SCENE_BUILDERS["toji-walk"] = function () {
+  return stage("toji", "#1e2744", "#ffb15a", `
+      <rect x="80" y="40" width="16" height="28" rx="6" fill="#e15b5b"/>
+      <rect x="200" y="50" width="16" height="28" rx="6" fill="#ffb15a"/>
+      <rect x="320" y="36" width="16" height="28" rx="6" fill="#e15b5b"/>
+      ${hero(620, 470, 0.85)}
+      ${sign("冬至")}`);
+};

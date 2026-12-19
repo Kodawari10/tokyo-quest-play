@@ -610,7 +610,8 @@ function step(dt) {
     if (performance.now() > wakeUntil) restPose = "";
   } else if (!state.busy) {
     idleFor += dt;
-    restPose = idleFor > 12 ? "nap" : idleFor > 7 ? "yawn" : idleFor > 3 ? "sit" : "";
+    const warmSpot = dist(here(), { lat: 35.65955, lng: 139.70235 }) < 55 || dist(here(), { lat: 35.7244, lng: 139.76449 }) < 55;
+    restPose = idleFor > (warmSpot ? 6 : 12) ? "nap" : idleFor > 7 ? "yawn" : idleFor > 3 ? "sit" : "";
   }
   const sp = document.getElementById("sprite");
   if (sp) {
@@ -1820,6 +1821,7 @@ function openCard(place) {
   clearTimeout(waitTimer);
   cancelAnimationFrame(timingFrame);
   const mission = missionById(place.mission);
+  hagoPaddle = "";
   const why = closedReason(mission);
   showScene(mission);
   if (why) {
@@ -1916,11 +1918,11 @@ function renderCard() {
       <p>${esc(m.promptJa || "絵馬")}</p>
       <p class="sub">Pick a stamp, write a short wish, and hang the plaque.</p>
       <div class="ema-stamps">
-        <button type="button" data-ema="daruma">達磨</button>
-        <button type="button" data-ema="crane">鶴</button>
-        <button type="button" data-ema="calico">三毛</button>
-        <button type="button" data-ema="sakura">桜</button>
-        <button type="button" data-ema="fuji">富士</button>
+        <button type="button" data-ema="daruma">${emaIcon("daruma")}達磨</button>
+        <button type="button" data-ema="crane">${emaIcon("crane")}鶴</button>
+        <button type="button" data-ema="calico">${emaIcon("calico")}三毛</button>
+        <button type="button" data-ema="sakura">${emaIcon("sakura")}桜</button>
+        <button type="button" data-ema="fuji">${emaIcon("fuji")}富士</button>
       </div>
       <input id="ema-wish" maxlength="24" placeholder="小さな願い">
       <div class="ema-rack" id="ema-rack">${rack}</div>
@@ -1975,13 +1977,22 @@ function renderCard() {
       <button class="btn primary" id="watch-sumida" type="button" style="width:100%">花火を見る</button>
       <button class="btn" data-confirm type="button" style="width:100%">夕景をしまう Keep the dusk</button>`;
   } else if (m.kind === "hago") {
-    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+    if (!hagoPaddle) {
+      controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">Pick a painted paddle, then play.</p>
+        <div class="row-actions">
+          <button type="button" class="btn" data-paddle="crane">鶴</button>
+          <button type="button" class="btn" data-paddle="cat">猫</button>
+          <button type="button" class="btn" data-paddle="fuji">富士</button>
+        </div>`;
+    } else {
+      controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
       <div class="hago-lane"><i class="hago-pad mine"></i><div id="hago-bird">羽</div><i class="hago-pad partner" id="hago-partner"></i></div>
       <button class="btn primary" id="hago-hit" type="button" style="width:100%">打つ Your side</button>`;
-    hagoX = 12;
-    hagoDir = 1;
-    hagoHits = 0;
-    requestAnimationFrame(runHago);
+      hagoX = 12;
+      hagoDir = 1;
+      hagoHits = 0;
+      requestAnimationFrame(runHago);
+    }
   } else if (m.kind === "bell") {
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
       <p id="bell-count" class="ja">0 / 108</p>
@@ -2287,6 +2298,14 @@ let hopN = 0;
 let hopMiss = 0;
 let crateWant = 1;
 let emaStamp = "";
+let hagoPaddle = "";
+function emaIcon(id) {
+  if (id === "daruma") return `<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="15" r="11" fill="#e15b5b"/><circle cx="10" cy="14" r="2.2" fill="#fff"/><circle cx="18" cy="14" r="2.2" fill="#fff"/><path d="M10 19 q4 3 8 0" fill="none" stroke="#fff" stroke-width="1.2"/></svg>`;
+  if (id === "crane") return `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 16 l10 -8 4 6 6 -4 -2 8 -8 4z" fill="#fff" stroke="#5c4652"/><path d="M14 8 l2 -5 2 4" fill="#e15b5b"/></svg>`;
+  if (id === "calico") return `<svg viewBox="0 0 28 28" aria-hidden="true"><ellipse cx="14" cy="16" rx="9" ry="7" fill="#f4b7c8"/><path d="M7 10 l3 5 2-4z M21 10 l-3 5 -2-4z" fill="#e7c48a"/><circle cx="11" cy="16" r="1" fill="#5c4652"/><circle cx="17" cy="16" r="1" fill="#5c4652"/></svg>`;
+  if (id === "sakura") return `<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="9" r="4" fill="#f4b7c8"/><circle cx="9" cy="15" r="4" fill="#f7c3d4"/><circle cx="19" cy="15" r="4" fill="#f7c3d4"/><circle cx="11" cy="21" r="4" fill="#f4b7c8"/><circle cx="17" cy="21" r="4" fill="#f4b7c8"/></svg>`;
+  return `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22 L14 6 L25 22 Z" fill="#d5ecff" stroke="#7eb6d4"/><path d="M10 14 L14 6 L18 14 Z" fill="#fff"/></svg>`;
+}
 let sketchFound = {};
 const EMA_SEED = [{ stamp: "crane", wish: "無事に" }, { stamp: "sakura", wish: "また来年" }];
 function emaPlaques() {
@@ -2447,7 +2466,7 @@ function finish(detailLine) {
   }
   if (m.id === "menchi") giveToy({ id: "croquette", name: "Croquette", nameJa: "コロッケ" });
   if (m.id === "cat-sketch") giveToy({ id: "yanaka-cat-friend", name: "Yanaka cat friend", nameJa: "谷中の猫ともだち" });
-  if (m.id === "hagoita") giveToy({ id: "hagoita", name: "Battledore", nameJa: "羽子板" });
+  if (m.id === "hagoita") giveToy({ id: "hagoita", name: "Battledore", nameJa: hagoPaddle === "cat" ? "猫の羽子板" : hagoPaddle === "fuji" ? "富士の羽子板" : "鶴の羽子板" });
   if (m.id === "osoji") state.doorPine = true;
   if (m.id === "oden" || m.id === "taiyaki-oji" || m.id === "amazake") {
     state.emote = "♪";
@@ -2528,6 +2547,7 @@ function bind() {
     const fortune = e.target.closest("[data-fortune]");
     const crate = e.target.closest("[data-crate]");
     const emaBtn = e.target.closest("[data-ema]");
+    const paddlePick = e.target.closest("[data-paddle]");
     const emaHang = e.target.closest("#ema-hang");
     const catSpot = e.target.closest("[data-catspot]");
     const tale = e.target.closest("[data-tale]");
@@ -2629,6 +2649,9 @@ function bind() {
       }
     } else if (pull) {
       pullGacha();
+    } else if (paddlePick) {
+      hagoPaddle = paddlePick.dataset.paddle;
+      renderCard();
     } else if (emaBtn) {
       emaStamp = emaBtn.dataset.ema;
       document.querySelectorAll("[data-ema]").forEach((b) => b.classList.toggle("on", b === emaBtn));

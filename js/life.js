@@ -243,6 +243,24 @@ const STORIES = [
       { label: "Take the stamp", reply: "The ending is the motif you picked at the stall.", flag: "ending-stamp", stampGift: true, yen: 15 },
       { label: "Ask her to keep a spare", reply: "The ending is the same stamp, and one left on her cloth.", flag: "ending-spare", stampGift: true, yen: 5 }
     ]}
+  ]},
+  { id: "tama", name: "Tama", nameJa: "たま", role: "Manju", chapters: [
+    { on: "manju", text: "Tama's cat is on the counter. She asks where you will eat the bun.", choices: [
+      { label: "Here, beside the cat", reply: "She says the cat likes the steam.", flag: "beside", yen: 10 },
+      { label: "On the slope, walking", reply: "She wraps it so the filling stays in.", flag: "slope", yen: 10 }
+    ]},
+    { on: "hyogo", text: "She heard you took the stone lane.", choices: [
+      { label: "The stones were damp", reply: "She says that is how the lane stays quiet.", yen: 10 },
+      { label: "I only looked in", reply: "She says looking in is enough.", yen: 10 }
+    ]},
+    { on: "michikusa", text: "The hidden lane is her shortcut home.", choices: [
+      { label: "It was empty", reply: "She says empty is the good version.", yen: 10 },
+      { label: "Someone was practicing", reply: "She smiles and does not ask what.", yen: 10 }
+    ]},
+    { on: "manju-back", text: "The cat is still there. She asks what you will remember.", choices: [
+      { label: "The steam", reply: "The ending matches how you ate the first bun.", flag: "ending-steam", manjuGift: true, yen: 15 },
+      { label: "The cat", reply: "The ending is the cat, and the same small gift.", flag: "ending-cat", manjuGift: true, yen: 5 }
+    ]}
   ]}
 ];
 const LOCALS = STORIES;
@@ -431,6 +449,12 @@ function applyTale(choiceIndex) {
     giveToy(soy
       ? { id: "senbei-soy", name: "Soy senbei bag", nameJa: "しょうゆせんべい" }
       : { id: "senbei-zarame", name: "Zarame senbei bag", nameJa: "ざらめせんべい" });
+  }
+  if (choice.manjuGift) {
+    const beside = prog.flags.lastIndexOf("beside") > prog.flags.lastIndexOf("slope");
+    giveToy(beside
+      ? { id: "manju-paper", name: "Manju paper", nameJa: "まんじゅうの紙" }
+      : { id: "slope-wrap", name: "Slope wrapper", nameJa: "坂の包み" });
   }
   if (choice.stampGift) {
     const calico = prog.flags.lastIndexOf("calico") > prog.flags.lastIndexOf("lantern");

@@ -1071,6 +1071,47 @@ const MISSIONS = [
     ]
   },
   {
+    id: "manju", secret: false, glyph: "bowl", area: "Kagurazaka", areaJa: "神楽坂",
+    title: "Kagurazaka manju", titleJa: "神楽坂まんじゅう",
+    blurb: "Kagurazaka Manju, a real sweet shop on the slope.",
+    verb: "Buy", verbJa: "買う", kind: "confirm",
+    prompt: "The bun is warm. Steam first, then the filling.",
+    promptJa: "まんじゅう", button: "Take one", buttonJa: "一つ",
+    reward: "Sweet, and gone before the slope ends.",
+    tipTitle: "Local tip",
+    tip: "Kagurazaka Manju is node/6842019534. The shop is real. Tama, the shopkeeper with the cat, is a character in this game."
+  },
+  {
+    id: "manju-back", secret: false, glyph: "bowl", area: "Kagurazaka", areaJa: "神楽坂",
+    title: "Back for the cat", titleJa: "また猫のところ",
+    blurb: "Tama's cat is still on the counter.",
+    verb: "Visit", verbJa: "寄る", kind: "confirm",
+    prompt: "One more look at the cat, then the slope.",
+    promptJa: "猫", button: "Say hello", buttonJa: "こんにちは",
+    reward: "The cat blinks. Tama wraps nothing extra."
+  },
+  {
+    id: "michikusa", secret: true, glyph: "lane", area: "Kagurazaka", areaJa: "神楽坂",
+    title: "Michikusa lane", titleJa: "みちくさ横丁",
+    blurb: "A short stone lane off Kagurazaka. Kakurenbo Yokocho is a real alley, but it is not named in this map extract.",
+    verb: "Slip in", verbJa: "入る", kind: "confirm",
+    prompt: "The lane is quieter than the slope.",
+    promptJa: "横丁", button: "Walk the lane", buttonJa: "歩く",
+    reward: "Stone, a wall, and the slope still one turn away.",
+    tipTitle: "Local tip",
+    tip: "Michikusa Yokocho is way/586746202. Kakurenbo Yokocho was not found under that name in OpenStreetMap, so this hidden stop uses the mapped lane instead."
+  },
+  {
+    id: "toji-walk", secret: false, glyph: "lantern", area: "Yanaka", areaJa: "谷中",
+    title: "Solstice lantern walk", titleJa: "冬至の提灯",
+    when: { ranges: [{ month: 12, from: 21, to: 22 }] },
+    blurb: "A short lantern walk on the solstice evening, after the yuzu bath.",
+    verb: "Walk", verbJa: "歩く", kind: "confirm",
+    prompt: "The lanterns are small. The street is cold enough to see your breath.",
+    promptJa: "冬至", button: "Walk under them", buttonJa: "歩く",
+    reward: "Kabocha and yuzu are already done. This walk is just the light."
+  },
+  {
     id: "hyogo", secret: true, glyph: "lane", area: "Kagurazaka", areaJa: "神楽坂",
     title: "Stone alley", titleJa: "兵庫横丁",
     blurb: "Hyogo Yokocho, a stone lane off Kagurazaka.",
@@ -1221,6 +1262,10 @@ const EXTRA_PLACES = [
   { id: "hibiya-market", mission: "xmas", name: "Hibiya winter stall", nameJa: "日比谷の冬の市", areaJa: "日比谷", lat: 35.6737111, lng: 139.7561768, osm: "way/145408909", radius: 70 },
   { id: "yanagiya", mission: "taiyaki-oji", name: "Yanagiya taiyaki", nameJa: "柳屋 たい焼き", areaJa: "蔵前", lat: 35.6854243, lng: 139.7840329, osm: "node/4363733289", radius: 36 },
   { id: "hyogo", mission: "hyogo", name: "Hyogo Yokocho", nameJa: "兵庫横丁", areaJa: "神楽坂", lat: 35.7024504, lng: 139.7398422, osm: "node/10681466205", radius: 28 },
+  { id: "kagura-manju", mission: "manju", name: "Kagurazaka Manju", nameJa: "神楽坂まんじゅう", areaJa: "神楽坂", lat: 35.70244, lng: 139.73867, osm: "node/6842019534", radius: 28 },
+  { id: "manju-cat", mission: "manju-back", name: "The shop cat", nameJa: "店の猫", areaJa: "神楽坂", lat: 35.7025, lng: 139.7388, osm: "node/6842019534", radius: 28 },
+  { id: "michikusa-hide", mission: "michikusa", name: "Michikusa Yokocho", nameJa: "みちくさ横丁", areaJa: "神楽坂", lat: 35.701, lng: 139.74264, osm: "way/586746202", radius: 36 },
+  { id: "toji-lanterns", mission: "toji-walk", name: "Solstice lanterns", nameJa: "冬至の提灯", areaJa: "谷中", lat: 35.727657, lng: 139.7669682, osm: "node/8691137817", radius: 40 },
   { id: "sumida-bench", mission: "river-bench", name: "Sumida bank bench", nameJa: "隅田のベンチ", areaJa: "隅田", lat: 35.7146, lng: 139.8025, osm: "way/1238042192", radius: 48 },
   { id: "asahi-yu", mission: "alley-sento", name: "Asahi-yu", nameJa: "朝日湯", areaJa: "谷中", lat: 35.7244, lng: 139.76449, osm: "node/5387240861", radius: 40 },
   { id: "suwa", mission: "suwa-cats", name: "Suwa Shrine", nameJa: "諏訪神社", areaJa: "谷中", lat: 35.73058, lng: 139.76697, osm: "way/698623646", radius: 42 }

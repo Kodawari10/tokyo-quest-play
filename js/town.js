@@ -158,7 +158,7 @@ function syncStepCats() {
   if (!stepCats.length) {
     [[8, 4], [-6, -8], [16, -2]].forEach((spot, i) => {
       const el = document.createElement("div");
-      el.className = "critter lounge";
+      el.className = "critter lounge pose-" + i;
       el.innerHTML = critterSvg("lounge");
       const at = townOffset(35.72765, 139.76717, spot[0], spot[1]);
       const marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([at.lng, at.lat]).addTo(map);
