@@ -43,6 +43,10 @@ let critterAt = null;
 let trainMarker = null;
 let trainT = 0;
 
+function stepCatSvg(i) {
+  const fill = i === 1 ? "#f4b7c8" : i === 2 ? "#fff6ea" : "#f0a050";
+  return `<svg viewBox="0 0 36 26"><ellipse cx="18" cy="16" rx="12" ry="7" fill="${fill}" stroke="#e0b080" stroke-width="1.2"/><path d="M8 10 l4 5 3-4z M28 10 l-4 5 -3-4z" fill="${fill}" stroke="#e0b080" stroke-width="1"/><path d="M13 16 q2 1.4 4 0 M21 16 q2 1.4 4 0" fill="none" stroke="#5c4652" stroke-width="1.1" stroke-linecap="round"/></svg>`;
+}
 function critterSvg(kind) {
   if (kind === "cat" || kind === "lounge") return `<svg viewBox="0 0 32 24"><ellipse cx="16" cy="16" rx="10" ry="6" fill="${kind === "lounge" ? "#fff" : "#f0a050"}"/><path d="M8 10 l3 4 2-3z M22 10 l-2 4 -2-3z" fill="${kind === "lounge" ? "#f7efe4" : "#f0a050"}"/></svg>`;
   if (kind === "crow") return `<svg viewBox="0 0 32 20"><ellipse cx="14" cy="12" rx="7" ry="4" fill="#3a3040"/><path d="M20 11 l8 -3 -6 3z" fill="#f0c36a"/></svg>`;
@@ -156,10 +160,11 @@ function syncStepCats() {
     return;
   }
   if (!stepCats.length) {
-    [[8, 4], [-6, -8], [16, -2]].forEach((spot, i) => {
+    [[-26, 12], [22, -16], [34, 10]].forEach((spot, i) => {
       const el = document.createElement("div");
       el.className = "critter lounge pose-" + i;
-      el.innerHTML = critterSvg("lounge");
+      el.style.position = "relative";
+      el.innerHTML = stepCatSvg(i);
       const at = townOffset(35.72765, 139.76717, spot[0], spot[1]);
       const marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([at.lng, at.lat]).addTo(map);
       stepCats.push({ el: el, marker: marker });

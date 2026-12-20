@@ -193,6 +193,10 @@ const STORIES = [
       { label: "I bowed once", reply: "She says once is the right number.", yen: 15 },
       { label: "I only saw it from the boat", reply: "She says that still counts.", yen: 10 }
     ]},
+    { on: "kissa-kichi", text: "Nami is at the kissaten window, both hands around a cup.", choices: [
+      { label: "Sit by the window", reply: "She says the park looks smaller from here, and that is fine.", flag: "window", yen: 10 },
+      { label: "Ask for the darker roast", reply: "She nods. The cup comes without a speech.", flag: "roast", yen: 10 }
+    ]},
     { on: "harmonica", text: "The lanes are lit. She asks how the afternoon should end.", choices: [
       { label: "One skewer, then home", reply: "The ending is a skewer in the lane, and the park behind you.", flag: "ending-skewer", toy: { id: "yokocho-stick", name: "Skewer stick", nameJa: "串のあと" }, yen: 20 },
       { label: "One more loop of the pond", reply: "The ending is another slow circle, and no food.", flag: "ending-loop", toy: { id: "pond-ticket", name: "Boat ticket", nameJa: "ボートの半券" }, yen: 10 }

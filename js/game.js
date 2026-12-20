@@ -506,7 +506,7 @@ function pinIcon(kind) {
 }
 function pinCat(m) {
   const id = m.id;
-  const food = /onigiri|ramen|soba|dagashi|depachika|kakigori|oden|mochi|yakiimo|sakura|lion|hoppy/.test(id);
+  const food = /onigiri|ramen|soba|dagashi|depachika|kakigori|oden|mochi|yakiimo|sakura|lion|hoppy|kissa/.test(id);
   const bath = /sento/.test(id);
   const shrine = /shrine|kanda|inari|neko|suwa|hatsumode|senso|tori/.test(id);
   const station = id === "station";
@@ -545,6 +545,7 @@ function buildMarkers() {
 }
 
 let lastJump = 0;
+let townAt = 0;
 function step(dt) {
   if (!map) return;
   maybeWeather();
@@ -622,6 +623,9 @@ function step(dt) {
     sp.classList.toggle("yawn", restPose === "yawn");
     sp.classList.toggle("nap", restPose === "nap");
     sp.classList.toggle("wake", restPose === "wake");
+    const homeNap = restPose === "nap" && dist(here(), { lat: 35.65955, lng: 139.70235 }) < 55;
+    sp.classList.toggle("kotatsu-nap", homeNap);
+    sp.classList.toggle("snow-nap", restPose === "nap" && snowingNow() && !homeNap);
     const glance = stepNear;
     sp.classList.toggle("look-east", !moving && !!glance && glance.lng > state.lng);
     sp.classList.toggle("look-west", !moving && !!glance && glance.lng <= state.lng);
@@ -686,10 +690,15 @@ function updateBubble() {
   if (state.busy) { el.hidden = true; return; }
   const p = stepNear;
   if (!p) { el.hidden = true; el.dataset.place = ""; return; }
+  if (restPose === "nap") { el.hidden = true; return; }
   const m = missionById(p.mission);
   el.hidden = false;
   if (el.dataset.place !== p.id) { state.emote = "♥"; paintCharacter(); }
   el.dataset.place = p.id;
+  const dusk = state.hour >= 15 && state.hour < 19;
+  const catsOut = dusk && dist(here(), { lat: 35.72765, lng: 139.76717 }) < 90;
+  el.classList.toggle("cats-clear", catsOut);
+  if (catsOut) { el.hidden = true; return; }
   document.getElementById("bubble-ja").textContent = p.nameJa;
   document.getElementById("bubble-en").textContent = p.name + (m.secret ? " · local secret" : "");
   document.getElementById("bubble-go").textContent = m.verbJa + " " + m.verb;
@@ -734,7 +743,14 @@ function updateArea() {
     : label + " · " + rankName();
   const el = document.getElementById("area-label");
   if (el.textContent !== text) el.textContent = text;
-  if (typeof syncTown === "function") syncTown();
+  if (typeof syncTown === "function") {
+    const now = performance.now();
+    const wait = window.innerWidth < 520 ? (state.userPanned ? 160 : 100) : 0;
+    if (!wait || now - townAt > wait) {
+      townAt = now;
+      syncTown();
+    }
+  }
   if (typeof noteRally === "function") noteRally();
   if (state.walked > 45) maybeMood();
 }
@@ -950,6 +966,7 @@ function applySky() {
   const decor = inWhen({ ranges: [{ month: 12, from: 26, to: 31 }, { month: 1, from: 1, to: 7 }] });
   document.querySelectorAll(".pin-marker").forEach((pin) => {
     pin.classList.toggle("kadomatsu", decor);
+    pin.classList.toggle("shimekazari", decor);
     pin.classList.toggle("door-pine", !!state.doorPine && pin.dataset.place === "my-room");
   });
   ["dawn", "noon", "gold", "dusk", "night"].forEach((name) => el.classList.toggle("sky-" + name, name === sky));
@@ -1676,14 +1693,27 @@ function snapMap(download) {
   }
   else { ctx.fillStyle = "rgba(18, 26, 58, 0.32)"; ctx.fillRect(0, 0, w, h); }
   const finish = () => {
-    if (photoFrame === "lantern") {
-      ctx.fillStyle = "rgba(255, 176, 90, 0.16)";
+    if (photoFrame === "lantern" || photoFrame === "solstice") {
+      ctx.fillStyle = photoFrame === "solstice" ? "rgba(255, 176, 90, 0.2)" : "rgba(255, 176, 90, 0.16)";
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = "#e15b5b";
       ctx.fillRect(w * 0.08, 12, 12, 26);
       ctx.fillRect(w * 0.86, 12, 12, 26);
+      if (photoFrame === "solstice") {
+        ctx.fillStyle = "#ffb15a";
+        ctx.fillRect(w * 0.46, 12, 12, 26);
+      }
     }
-    ctx.strokeStyle = photoFrame === "washi" ? "#e7c9a8" : "#f4b7c8";
+    if (photoFrame === "yuzu") {
+      ctx.fillStyle = "rgba(240, 200, 74, 0.16)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#f0c84a";
+      ctx.beginPath();
+      ctx.arc(28, 28, 10, 0, Math.PI * 2);
+      ctx.arc(w - 28, 28, 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = photoFrame === "washi" ? "#e7c9a8" : photoFrame === "yuzu" ? "#e7b83a" : "#f4b7c8";
     ctx.lineWidth = photoFrame === "washi" ? 18 : 14;
     ctx.strokeRect(10, 10, w - 20, h - 20);
     if (photoFrame === "washi") {
@@ -1854,6 +1884,8 @@ function stopMinis() {
   ferryFrame = 0;
   cancelAnimationFrame(hopFrame);
   hopFrame = 0;
+  cancelAnimationFrame(lanternFrame);
+  lanternFrame = 0;
 }
 function closeCard() {
   const place = cardPlace;
@@ -1913,16 +1945,16 @@ function renderCard() {
   let controls = "";
   if (cardMode === "fortune" || m.kind === "fortune") {
     emaStamp = "";
-    const rack = emaPlaques().map((p) => `<i>${esc(p.wish.slice(0, 6))}</i>`).join("");
+    const rack = emaPlaques().map((p) => emaPlaqueHtml(p.stamp, p.wish, false)).join("");
     controls = `<div class="ema-card">
       <p>${esc(m.promptJa || "絵馬")}</p>
-      <p class="sub">Pick a stamp, write a short wish, and hang the plaque.</p>
+      <p class="sub">Pick a wooden plaque, write a short wish, and hang it on the rack.</p>
       <div class="ema-stamps">
-        <button type="button" data-ema="daruma">${emaIcon("daruma")}達磨</button>
-        <button type="button" data-ema="crane">${emaIcon("crane")}鶴</button>
-        <button type="button" data-ema="calico">${emaIcon("calico")}三毛</button>
-        <button type="button" data-ema="sakura">${emaIcon("sakura")}桜</button>
-        <button type="button" data-ema="fuji">${emaIcon("fuji")}富士</button>
+        ${emaPlaqueHtml("daruma", "達磨", true)}
+        ${emaPlaqueHtml("crane", "鶴", true)}
+        ${emaPlaqueHtml("calico", "三毛", true)}
+        ${emaPlaqueHtml("sakura", "桜", true)}
+        ${emaPlaqueHtml("fuji", "富士", true)}
       </div>
       <input id="ema-wish" maxlength="24" placeholder="小さな願い">
       <div class="ema-rack" id="ema-rack">${rack}</div>
@@ -1996,8 +2028,32 @@ function renderCard() {
   } else if (m.kind === "bell") {
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
       <p id="bell-count" class="ja">0 / 108</p>
-      <div class="row-actions"><button class="btn primary" id="bell-tap" type="button">つく One</button><button class="btn" id="bell-quick" type="button">連打 Twelve</button></div>`;
+      <div class="row-actions"><button class="btn primary" id="bell-tap" type="button">つく One</button><button class="btn" id="bell-quick" type="button">連打 Twelve</button><button class="btn" id="bell-skip" type="button">先へ Skip</button></div>`;
     requestAnimationFrame(runBell);
+  } else if (m.kind === "lanterns") {
+    lanternN = 0;
+    lanternAt = 0;
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <div class="lantern-lane" id="lantern-lane">
+        <button type="button" class="paper-lantern" data-lantern="0">灯</button>
+        <button type="button" class="paper-lantern" data-lantern="1">灯</button>
+        <button type="button" class="paper-lantern" data-lantern="2">灯</button>
+        <button type="button" class="paper-lantern" data-lantern="3">灯</button>
+      </div>
+      <p id="lantern-count">0 / 4</p>
+      <button class="btn primary" id="lantern-tap" type="button" style="width:100%">灯す Light</button>`;
+    requestAnimationFrame(runLanterns);
+  } else if (m.kind === "yuzu") {
+    yuzuN = 0;
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <div class="yuzu-tub" id="yuzu-tub">
+        <i class="steam-puff"></i><i class="steam-puff two"></i>
+        <button type="button" class="yuzu-float" data-yuzu="0">ゆ</button>
+        <button type="button" class="yuzu-float" data-yuzu="1">ず</button>
+        <button type="button" class="yuzu-float" data-yuzu="2">湯</button>
+      </div>
+      <p id="yuzu-count">0 / 3</p>
+      <button class="btn primary" id="yuzu-soak" type="button" style="width:100%" disabled>つかる Soak</button>`;
   } else if (m.kind === "hop") {
     hopN = 0;
     hopMiss = 0;
@@ -2296,9 +2352,49 @@ let hopStep = 0;
 let hopFrame = 0;
 let hopN = 0;
 let hopMiss = 0;
+let lanternN = 0;
+let lanternAt = 0;
+let lanternFrame = 0;
+let yuzuN = 0;
+function runLanterns() {
+  const lane = document.getElementById("lantern-lane");
+  if (!lane) { lanternFrame = 0; return; }
+  const t = performance.now() / 1000;
+  lanternAt = Math.floor(t / 1.15) % 4;
+  lane.querySelectorAll(".paper-lantern").forEach((el, i) => {
+    el.classList.toggle("glow", i === lanternAt && !el.classList.contains("lit"));
+  });
+  lanternFrame = requestAnimationFrame(runLanterns);
+}
+function lightLantern(index) {
+  const btn = document.querySelector('[data-lantern="' + index + '"]');
+  if (!btn || btn.classList.contains("lit")) return false;
+  const near = index === lanternAt || index === (lanternAt + 3) % 4;
+  if (!near) {
+    showToast("Wait for the glow. The next lantern is enough.");
+    return false;
+  }
+  btn.classList.add("lit");
+  btn.classList.remove("glow");
+  lanternN += 1;
+  const count = document.getElementById("lantern-count");
+  if (count) count.textContent = lanternN + " / 4";
+  if (lanternN >= 4) {
+    cancelAnimationFrame(lanternFrame);
+    lanternFrame = 0;
+    giveToy({ id: "solstice-lantern", name: "Solstice lantern", nameJa: "冬至の提灯" });
+    finish("Four paper lanterns, lit along the cold lane.");
+  }
+  return true;
+}
 let crateWant = 1;
 let emaStamp = "";
 let hagoPaddle = "";
+function emaPlaqueHtml(stamp, wish, pick) {
+  const wood = `<i class="ema-string"></i><span class="ema-wood">${emaIcon(stamp)}<em>${esc(wish || "")}</em></span>`;
+  if (pick) return `<button type="button" class="ema-plaque" data-ema="${esc(stamp)}">${wood}</button>`;
+  return `<span class="ema-plaque hung">${wood}</span>`;
+}
 function emaIcon(id) {
   if (id === "daruma") return `<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="15" r="11" fill="#e15b5b"/><circle cx="10" cy="14" r="2.2" fill="#fff"/><circle cx="18" cy="14" r="2.2" fill="#fff"/><path d="M10 19 q4 3 8 0" fill="none" stroke="#fff" stroke-width="1.2"/></svg>`;
   if (id === "crane") return `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 16 l10 -8 4 6 6 -4 -2 8 -8 4z" fill="#fff" stroke="#5c4652"/><path d="M14 8 l2 -5 2 4" fill="#e15b5b"/></svg>`;
@@ -2542,6 +2638,11 @@ function bind() {
     const hagoHit = e.target.closest("#hago-hit");
     const bellTap = e.target.closest("#bell-tap");
     const bellQuick = e.target.closest("#bell-quick");
+    const bellSkip = e.target.closest("#bell-skip");
+    const lanternBtn = e.target.closest("[data-lantern]");
+    const lanternTap = e.target.closest("#lantern-tap");
+    const yuzuBtn = e.target.closest("[data-yuzu]");
+    const yuzuSoak = e.target.closest("#yuzu-soak");
     const hopJump = e.target.closest("#hop-jump");
     const pull = e.target.closest("#gacha-pull");
     const fortune = e.target.closest("[data-fortune]");
@@ -2568,9 +2669,9 @@ function bind() {
       } else showToast("Wait until the shuttle is on your side.");
       return;
     }
-    if (bellTap || bellQuick) {
-      if (!bellLit) { showToast("The glow has not reached you."); return; }
-      bellN = Math.min(108, bellN + (bellQuick ? 12 : 1));
+    if (bellTap || bellQuick || bellSkip) {
+      if (!bellSkip && !bellLit) { showToast("The glow has not reached you."); return; }
+      bellN = Math.min(108, bellN + (bellSkip ? 36 : bellQuick ? 12 : 1));
       const label = document.getElementById("bell-count");
       if (label) label.textContent = bellN + " / 108";
       if (bellN >= 108) {
@@ -2578,6 +2679,27 @@ function bind() {
         bellTimer = 0;
         finish("One hundred and eight. Your breath shows. The year turns.");
       }
+      return;
+    }
+    if (lanternBtn || lanternTap) {
+      const index = lanternBtn ? Number(lanternBtn.dataset.lantern) : lanternAt;
+      lightLantern(index);
+      return;
+    }
+    if (yuzuBtn) {
+      if (!yuzuBtn.classList.contains("caught")) {
+        yuzuBtn.classList.add("caught");
+        yuzuN += 1;
+        const count = document.getElementById("yuzu-count");
+        if (count) count.textContent = yuzuN + " / 3";
+        const soak = document.getElementById("yuzu-soak");
+        if (soak && yuzuN >= 3) soak.disabled = false;
+      }
+      return;
+    }
+    if (yuzuSoak) {
+      if (yuzuN < 3) { showToast("Catch the floating yuzu first."); return; }
+      finish("You smell like citrus. Kabocha after, and the walk home is warmer.");
       return;
     }
     if (hopJump) {

@@ -341,6 +341,17 @@ const MISSIONS = [
     tip: "Harmonica Yokocho got its name because the tight row of stalls looked like the holes of a harmonica. It sits against Kichijoji station and feeds the people who actually live on the Chuo line. Less of a postcard than Golden Gai, more of a weeknight."
   },
   {
+    id: "kissa-kichi", secret: false, glyph: "cup", area: "Kichijoji", areaJa: "吉祥寺",
+    title: "Kissaten stop", titleJa: "武蔵野珈琲",
+    blurb: "Musashino Coffee in Kichijoji. A quiet cup after the park.",
+    verb: "Sit", verbJa: "すわる", kind: "confirm",
+    prompt: "The cup is thick. Nobody asks you to hurry.",
+    promptJa: "ゆっくり", button: "Stay for a cup", buttonJa: "一杯",
+    reward: "Coffee, a warm seat, and the station still close.",
+    tipTitle: "Local tip",
+    tip: "Musashino Coffee Shop in Kichijoji is node/10734406111. It is a neighborhood kissaten, not a chain counter by the ticket gates."
+  },
+  {
     id: "yuyake", secret: false, glyph: "lane", area: "Yanaka", areaJa: "谷中",
     title: "Sunset steps", titleJa: "夕やけだんだん",
     blurb: "Yuyake Dandan, the steps at the Nippori end of Yanaka Ginza. Cats take the warm stones.",
@@ -744,9 +755,9 @@ const MISSIONS = [
     id: "joya", secret: false, glyph: "torii", area: "Asakusa", areaJa: "浅草",
     title: "New Year bell", titleJa: "除夜の鐘",
     when: { month: 12, from: 31, to: 31 },
-    blurb: "Joya no kane at Senso-ji. Each glow is one strike. A quick strike counts twelve.",
+    blurb: "Joya no kane at Senso-ji. Each glow is one strike. A quick strike counts twelve, and skip-ahead counts thirty-six.",
     verb: "Listen", verbJa: "聴く", kind: "bell",
-    prompt: "Tap once for one bell, or take the quick strike for twelve. Stop at 108.",
+    prompt: "Tap once for one bell, take twelve, or skip ahead. Stop at 108.",
     promptJa: "百八",
     reward: "One hundred and eight. Your breath shows. The year turns."
   },
@@ -755,10 +766,10 @@ const MISSIONS = [
     title: "Yuzu bath", titleJa: "ゆず湯",
     when: { ranges: [{ month: 12, from: 18, to: 23 }] },
     blurb: "Winter solstice week at Asahi-yu. Yuzu in the water, December 18 through 23.",
-    verb: "Soak", verbJa: "つかる", kind: "confirm",
-    prompt: "The yuzu bob in the steam. One sits on your head if you let it.",
+    verb: "Soak", verbJa: "つかる", kind: "yuzu",
+    prompt: "Tap each floating yuzu. Then sink in, and take the kabocha after.",
     promptJa: "ゆず湯", button: "Sink in", buttonJa: "つかる",
-    reward: "You smell like citrus. A yuzu towel, and the walk home is warmer."
+    reward: "You smell like citrus. A yuzu towel, kabocha, and the walk home is warmer."
   },
   {
     id: "xmas-cake", secret: false, glyph: "bowl", area: "Shibuya", areaJa: "渋谷",
@@ -1106,10 +1117,10 @@ const MISSIONS = [
     title: "Solstice lantern walk", titleJa: "冬至の提灯",
     when: { ranges: [{ month: 12, from: 21, to: 22 }] },
     blurb: "A short lantern walk on the solstice evening, after the yuzu bath.",
-    verb: "Walk", verbJa: "歩く", kind: "confirm",
-    prompt: "The lanterns are small. The street is cold enough to see your breath.",
+    verb: "Light", verbJa: "灯す", kind: "lanterns",
+    prompt: "Tap the lantern when it glows. The window is wide, and a miss only waits.",
     promptJa: "冬至", button: "Walk under them", buttonJa: "歩く",
-    reward: "Kabocha and yuzu are already done. This walk is just the light."
+    reward: "Four paper lanterns, lit along the cold lane."
   },
   {
     id: "hyogo", secret: true, glyph: "lane", area: "Kagurazaka", areaJa: "神楽坂",
@@ -1193,6 +1204,7 @@ const EXTRA_PLACES = [
   { id: "pearl-a", mission: "shotengai", name: "Asagaya Pearl Center", nameJa: "阿佐ヶ谷パールセンター", areaJa: "阿佐ケ谷", lat: 35.7022789, lng: 139.6369421, osm: "way/763308135", radius: 46 },
   { id: "pearl-b", mission: "shotengai", name: "Asagaya Pearl Center", nameJa: "阿佐ヶ谷パールセンター", areaJa: "阿佐ケ谷", lat: 35.6993972, lng: 139.6372589, osm: "way/37561590", radius: 46 },
   { id: "harmonica", mission: "harmonica", name: "Harmonica Yokocho", nameJa: "ハーモニカ横丁", areaJa: "吉祥寺", lat: 35.703743, lng: 139.5792576, osm: "way/145129803", radius: 42 },
+  { id: "musashino-kissa", mission: "kissa-kichi", name: "Musashino Coffee", nameJa: "武蔵野珈琲店", areaJa: "吉祥寺", lat: 35.70137, lng: 139.57873, osm: "node/10734406111", radius: 32 },
   { id: "inokashira-west", mission: "inokashira", name: "Inokashira Park west", nameJa: "井の頭公園西園", areaJa: "吉祥寺", lat: 35.696341, lng: 139.57153, osm: "way/158660874", radius: 70 },
   { id: "inokashira-boats", mission: "swan", name: "Inokashira boat rental", nameJa: "井の頭のボート場", areaJa: "井の頭", lat: 35.699528, lng: 139.577102, osm: "node/3105003219", radius: 40 },
   { id: "inokashira-benzaiten", mission: "benzaiten", name: "Inokashira Benzaiten", nameJa: "井の頭弁財天", areaJa: "井の頭", lat: 35.69955, lng: 139.57478, osm: "way/305689256", radius: 36 },

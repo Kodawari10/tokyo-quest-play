@@ -405,6 +405,10 @@ const SCENE_BUILDERS = {
       <rect x="280" y="180" width="180" height="160" rx="8" fill="#fff6e8"/>
       <path d="M80 220 l8 -36 M110 220 l10 -42" stroke="#c4844a" stroke-width="4"/>
       <rect x="500" y="170" width="180" height="170" rx="8" fill="#fff"/>
+      <rect x="70" y="250" width="36" height="22" rx="4" fill="#e15b5b"/>
+      <rect x="120" y="256" width="32" height="18" rx="4" fill="#f0c36a"/>
+      <rect x="310" y="250" width="34" height="20" rx="4" fill="#c45c4a"/>
+      <rect x="530" y="248" width="30" height="18" rx="4" fill="#e7c48a"/>
       ${hero(730, 490, 0.95)}
       ${sign("ハーモニカ横丁")}`);
   },
@@ -742,12 +746,17 @@ const SCENE_BUILDERS = {
   },
   "yuzu-yu"() {
     return stage("yuzu-yu", "#d7e8f2", "#ffe08a", `
+      <ellipse class="steam" cx="300" cy="210" rx="22" ry="8" fill="#fff"/>
+      <ellipse class="steam" cx="360" cy="180" rx="16" ry="6" fill="#fff"/>
+      <ellipse class="steam" cx="250" cy="190" rx="14" ry="5" fill="#fff"/>
       <ellipse cx="480" cy="340" rx="120" ry="36" fill="#9fd4f2"/>
-      <circle cx="430" cy="330" r="10" fill="#f0c84a"/>
-      <circle cx="470" cy="338" r="8" fill="#e7b83a"/>
-      <circle cx="510" cy="328" r="9" fill="#f0c84a"/>
+      <circle class="bobble" cx="430" cy="330" r="10" fill="#f0c84a"/>
+      <circle class="bobble" cx="470" cy="338" r="8" fill="#e7b83a"/>
+      <circle class="bobble" cx="510" cy="328" r="9" fill="#f0c84a"/>
       <circle cx="700" cy="250" r="14" fill="#f0c84a"/>
-      ${hero(680, 470, 0.85)}
+      <ellipse cx="250" cy="400" rx="28" ry="16" fill="#f0a050"/>
+      <path d="M250 384 q6 -10 2 -16" fill="none" stroke="#6fbf90" stroke-width="3"/>
+      ${hero(680, 500, 0.78)}
       ${sign("ゆず湯")}`);
   },
   kiyosumi() {
@@ -1026,9 +1035,23 @@ SCENE_BUILDERS.manju = SCENE_BUILDERS["manju-back"] = function () {
 SCENE_BUILDERS.michikusa = SCENE_BUILDERS.hyogo;
 SCENE_BUILDERS["toji-walk"] = function () {
   return stage("toji", "#1e2744", "#ffb15a", `
-      <rect x="80" y="40" width="16" height="28" rx="6" fill="#e15b5b"/>
-      <rect x="200" y="50" width="16" height="28" rx="6" fill="#ffb15a"/>
-      <rect x="320" y="36" width="16" height="28" rx="6" fill="#e15b5b"/>
+      <rect class="lantern-glow" x="80" y="40" width="16" height="28" rx="6" fill="#e15b5b"/>
+      <rect class="lantern-glow" x="200" y="50" width="16" height="28" rx="6" fill="#ffb15a"/>
+      <rect class="lantern-glow" x="320" y="36" width="16" height="28" rx="6" fill="#e15b5b"/>
+      <rect class="lantern-glow" x="440" y="48" width="16" height="28" rx="6" fill="#ffb15a"/>
       ${hero(620, 470, 0.85)}
       ${sign("冬至")}`);
+};
+SCENE_BUILDERS["kissa-kichi"] = function () {
+  return stage("kissa-kichi", "#f3d7b0", "#ffe7c2", `
+      ${dressRoof(70, 70, 220, "#c4844a")}
+      <rect x="90" y="150" width="250" height="200" rx="16" fill="#fff6ea" stroke="#e7c9a8" stroke-width="4"/>
+      ${shoji(120, 180, 70, 54)}
+      <rect x="220" y="250" width="90" height="70" rx="8" fill="#c4a35a"/>
+      <ellipse cx="250" cy="248" rx="16" ry="8" fill="#fff"/>
+      <rect x="242" y="232" width="16" height="16" rx="4" fill="#fff"/>
+      ${steam(250, 214, 0.2)}
+      <circle cx="300" cy="300" r="10" fill="#f4b7c8"/>
+      ${hero(640, 490, 0.88)}
+      ${sign("珈琲")}`);
 };
