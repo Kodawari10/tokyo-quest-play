@@ -23,7 +23,8 @@ const STATIONS = [
   { id: "st-yurakucho", name: "Yurakucho", nameJa: "有楽町", line: "JR Yamanote", lat: 35.674957, lng: 139.763045, osm: "node/2558121955", east: true },
   { id: "st-akihabara", name: "Akihabara", nameJa: "秋葉原", line: "JR", lat: 35.698367, lng: 139.773032, osm: "node/6780109836", east: true },
   { id: "st-ueno", name: "Ueno", nameJa: "上野", line: "JR", lat: 35.712167, lng: 139.778196, osm: "node/460049585", east: true },
-  { id: "st-asakusa", name: "Asakusa", nameJa: "浅草", line: "Ginza line", lat: 35.710842, lng: 139.797816, osm: "node/6237151013", east: true }
+  { id: "st-asakusa", name: "Asakusa", nameJa: "浅草", line: "Ginza line", lat: 35.710842, lng: 139.797816, osm: "node/6237151013", east: true },
+  { id: "st-ningyocho", name: "Ningyocho", nameJa: "人形町", line: "Hibiya line", lat: 35.68628, lng: 139.78219, osm: "node/1926355396", east: true }
 ];
 
 const MISSIONS = [
@@ -789,7 +790,7 @@ const MISSIONS = [
     verb: "Walk", verbJa: "歩く", kind: "confirm",
     prompt: "The trees are already lit. Tonight they feel closer.",
     promptJa: "中通り", button: "Walk through", buttonJa: "通り抜ける",
-    reward: "You walk the length of the lights and turn around once."
+    reward: "You walk the length of the lights. A little scarf keeps the wind off."
   },
   {
     id: "kiyosumi", secret: false, glyph: "tree", area: "Kiyosumi", areaJa: "清澄",
@@ -1163,6 +1164,70 @@ const MISSIONS = [
     verb: "Enter", verbJa: "入る", kind: "arcade",
     prompt: "The carpet is purple. The prizes are round.",
     promptJa: "ぬいぐるみ", button: "Step inside", buttonJa: "入る"
+  },
+  {
+    id: "amazake-yoko", secret: false, east: true, glyph: "lane", area: "Ningyocho", areaJa: "人形町",
+    title: "Amazake Yokocho", titleJa: "甘酒横丁",
+    blurb: "Amazake Yokocho, the short shopping lane by Ningyocho.",
+    verb: "Walk", verbJa: "歩く", kind: "confirm",
+    prompt: "The lane is narrow. A warm cup is the winter habit.",
+    promptJa: "甘酒横丁", button: "Walk the lane", buttonJa: "歩く",
+    reward: "Shutters, a sweet smell, and the station still close.",
+    tipTitle: "Local tip",
+    tip: "Amazake Yokocho is way/94094850. The name is older than the shops. It is a neighborhood lane, not a theme street."
+  },
+  {
+    id: "ningyo-yaki", secret: false, east: true, glyph: "bowl", area: "Ningyocho", areaJa: "人形町",
+    title: "Ningyo-yaki", titleJa: "重盛の人形焼",
+    blurb: "Shigemori's ningyo-yaki. Pour, flip, and take them off before they burn.",
+    verb: "Bake", verbJa: "焼く", kind: "bake",
+    prompt: "Pour the batter, flip when the iron glows, and lift them before the edge darkens.",
+    promptJa: "人形焼"
+  },
+  {
+    id: "suitengu", secret: false, east: true, glyph: "torii", area: "Ningyocho", areaJa: "人形町",
+    title: "Suitengu", titleJa: "水天宮",
+    blurb: "Suitengu shrine, a short walk from the station.",
+    verb: "Bow", verbJa: "参る", kind: "confirm",
+    prompt: "The gate is small. People come for a quiet bow.",
+    promptJa: "水天宮", button: "Bow once", buttonJa: "一礼",
+    reward: "A short bow. The lane outside is already moving.",
+    tipTitle: "Local tip",
+    tip: "Suitengu is way/98402891. It is a neighborhood shrine by Ningyocho, not a hill temple."
+  },
+  {
+    id: "karakuri", secret: false, east: true, glyph: "station", area: "Ningyocho", areaJa: "人形町",
+    title: "Karakuri clock", titleJa: "からくり櫓",
+    blurb: "The Ningyocho karakuri tower. The figures come out on the hour.",
+    verb: "Watch", verbJa: "見る", kind: "confirm",
+    prompt: "The little doors open. Nobody hurries the figures.",
+    promptJa: "からくり", button: "Watch the hour", buttonJa: "見る",
+    reward: "The doors close. The street keeps its ordinary pace.",
+    tipTitle: "Local tip",
+    tip: "The Ningyocho karakuri tower is node/6199655789, beside the station street."
+  },
+  {
+    id: "toy-shop", secret: false, east: true, glyph: "bag", area: "Ningyocho", areaJa: "人形町",
+    title: "Toy shop", titleJa: "川瀬商店",
+    blurb: "Kawase, a small gift shop in Ningyocho. A grandma keeps the counter.",
+    verb: "Visit", verbJa: "寄る", kind: "confirm",
+    prompt: "The shelves are close. She asks if you came for a small thing.",
+    promptJa: "おもちゃ", button: "Step in", buttonJa: "入る",
+    reward: "Paper, wood, and a bell that does not ring unless you ask.",
+    tipTitle: "Local tip",
+    tip: "Kawase is node/6165039740, a gift shop on the Ningyocho streets."
+  },
+  {
+    id: "xmas-patisserie", secret: false, glyph: "bowl", area: "Marunouchi", areaJa: "丸の内",
+    title: "Patisserie shortcake", titleJa: "洋菓子のケーキ",
+    when: { month: 12, from: 24, to: 25 },
+    blurb: "A strawberry shortcake from Yoku Moku in Tokyo Midtown Yaesu.",
+    verb: "Buy", verbJa: "買う", kind: "confirm",
+    prompt: "The strawberries sit in a neat row. The box is for walking home.",
+    promptJa: "苺", button: "Take the box", buttonJa: "受け取る",
+    reward: "The cake is cold. Your scarf catches a crumb.",
+    tipTitle: "Local tip",
+    tip: "Yoku Moku at Tokyo Midtown Yaesu is node/13944294801. Christmas cake here is a boxed shortcake, not a party."
   }
 ];
 
@@ -1273,6 +1338,12 @@ const EXTRA_PLACES = [
   { id: "shinryu", mission: "shinryu", name: "Shinryu-ji", nameJa: "真龍寺", areaJa: "下北沢", lat: 35.6638042, lng: 139.6675721, osm: "node/1851291191", radius: 36 },
   { id: "hibiya-market", mission: "xmas", name: "Hibiya winter stall", nameJa: "日比谷の冬の市", areaJa: "日比谷", lat: 35.6737111, lng: 139.7561768, osm: "way/145408909", radius: 70 },
   { id: "yanagiya", mission: "taiyaki-oji", name: "Yanagiya taiyaki", nameJa: "柳屋 たい焼き", areaJa: "蔵前", lat: 35.6854243, lng: 139.7840329, osm: "node/4363733289", radius: 36 },
+  { id: "amazake-lane", mission: "amazake-yoko", name: "Amazake Yokocho", nameJa: "甘酒横丁", areaJa: "人形町", lat: 35.68614, lng: 139.78513, osm: "way/94094850", radius: 42 },
+  { id: "shigemori", mission: "ningyo-yaki", name: "Shigemori ningyo-yaki", nameJa: "重盛の人形焼", areaJa: "人形町", lat: 35.68409, lng: 139.78453, osm: "node/1138627710", radius: 28 },
+  { id: "suitengu-shrine", mission: "suitengu", name: "Suitengu", nameJa: "水天宮", areaJa: "人形町", lat: 35.68353, lng: 139.78519, osm: "way/98402891", radius: 40 },
+  { id: "karakuri-tower", mission: "karakuri", name: "Ningyocho karakuri tower", nameJa: "人形町からくり櫓", areaJa: "人形町", lat: 35.68536, lng: 139.78302, osm: "node/6199655789", radius: 28 },
+  { id: "kawase", mission: "toy-shop", name: "Kawase", nameJa: "川瀬商店", areaJa: "人形町", lat: 35.68936, lng: 139.77947, osm: "node/6165039740", radius: 28 },
+  { id: "yokumoku-yaesu", mission: "xmas-patisserie", name: "Yoku Moku Yaesu", nameJa: "ヨックモック", areaJa: "八重洲", lat: 35.68143, lng: 139.76823, osm: "node/13944294801", radius: 32 },
   { id: "hyogo", mission: "hyogo", name: "Hyogo Yokocho", nameJa: "兵庫横丁", areaJa: "神楽坂", lat: 35.7024504, lng: 139.7398422, osm: "node/10681466205", radius: 28 },
   { id: "kagura-manju", mission: "manju", name: "Kagurazaka Manju", nameJa: "神楽坂まんじゅう", areaJa: "神楽坂", lat: 35.70244, lng: 139.73867, osm: "node/6842019534", radius: 28 },
   { id: "manju-cat", mission: "manju-back", name: "The shop cat", nameJa: "店の猫", areaJa: "神楽坂", lat: 35.7025, lng: 139.7388, osm: "node/6842019534", radius: 28 },

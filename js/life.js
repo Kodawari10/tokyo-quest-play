@@ -202,6 +202,20 @@ const STORIES = [
       { label: "One more loop of the pond", reply: "The ending is another slow circle, and no food.", flag: "ending-loop", toy: { id: "pond-ticket", name: "Boat ticket", nameJa: "ボートの半券" }, yen: 10 }
     ]}
   ]},
+  { id: "rin", name: "Rin", nameJa: "りん", role: "Lane", chapters: [
+    { on: "harmonica", text: "Rin is wiping a tiny counter in Harmonica Yokocho.", choices: [
+      { label: "The lane feels like a secret", reply: "She says the regulars like it that way.", flag: "secret-lane", yen: 10 },
+      { label: "I followed the smell", reply: "She laughs. That is the usual map.", flag: "smell", yen: 10 }
+    ]},
+    { on: "kissa-kichi", text: "The shop cat is asleep. Rin asks how the cup should be.", choices: [
+      { label: "Stay until the cat wakes", reply: "She leaves the lamp on.", flag: "stay", yen: 10 },
+      { label: "One sip, then the park", reply: "She wraps a bean for the walk.", flag: "sip", yen: 10 }
+    ]},
+    { on: "swan", text: "She watched the boat from the bank. The keepsake follows the first hello.", choices: [
+      { label: "Thank her for the lane", reply: "The ending matches how you met her in the alley.", flag: "ending-lane", rinGift: true, yen: 15 },
+      { label: "The pond was quieter", reply: "The ending is the quiet bank, and the same small gift.", flag: "ending-pond", rinGift: true, yen: 10 }
+    ]}
+  ]},
   { id: "kinu", name: "Kinu", nameJa: "きぬばあ", role: "Dango", chapters: [
     { on: "dango", text: "Kinu wraps the dango before you choose. The green one is the street's own.", choices: [
       { label: "Kusa, the green one", reply: "She says that is the one people walk here for.", flag: "kusa", yen: 10 },
@@ -246,6 +260,20 @@ const STORIES = [
     { on: "hana-carve", text: "The ink is wet. The block is the one you chose.", choices: [
       { label: "Take the stamp", reply: "The ending is the motif you picked at the stall.", flag: "ending-stamp", stampGift: true, yen: 15 },
       { label: "Ask her to keep a spare", reply: "The ending is the same stamp, and one left on her cloth.", flag: "ending-spare", stampGift: true, yen: 5 }
+    ]}
+  ]},
+  { id: "fuku", name: "Fuku", nameJa: "ふくばあ", role: "Toys", chapters: [
+    { on: "toy-shop", text: "Fuku keeps the toy-shop counter. She asks what you came to hold.", choices: [
+      { label: "A small wooden doll", reply: "She wraps it so the paint stays clean.", flag: "doll", yen: 10 },
+      { label: "Just to look", reply: "She says looking is a proper visit.", flag: "look", yen: 10 }
+    ]},
+    { on: "ningyo-yaki", text: "She smelled the iron from the lane.", choices: [
+      { label: "Save one for her", reply: "She says warm is the right temperature.", yen: 10 },
+      { label: "Eat it on the corner", reply: "She nods. The corner is the old place to eat them.", yen: 10 }
+    ]},
+    { on: "karakuri", text: "The clock finished. She asks what you will keep.", choices: [
+      { label: "The little doors", reply: "The ending matches what you held in the shop.", flag: "ending-doors", fukuGift: true, yen: 15 },
+      { label: "Her wrapping paper", reply: "The ending is the paper, still folded small.", flag: "ending-paper", fukuGift: true, yen: 10 }
     ]}
   ]},
   { id: "tama", name: "Tama", nameJa: "たま", role: "Manju", chapters: [
@@ -327,6 +355,9 @@ function seasonLine() {
   if (id === "sakura") return "Petals are stuck to your sleeve.";
   if (id === "natsu") return "A festival drum is somewhere past the next block.";
   if (id === "momiji") return "The ginkgo leaves are the color of canned tea.";
+  if (typeof inWhen === "function" && inWhen({ ranges: [{ month: 12, from: 21, to: 22 }] })) {
+    return "いちばん長い夜。あったかくして、ゆっくり帰ろう。";
+  }
   return "The lights along the avenue are already on.";
 }
 
@@ -472,6 +503,18 @@ function applyTale(choiceIndex) {
       ? { id: "ferry-rope", name: "A bit of rope", nameJa: "渡しの縄" }
       : { id: "bow-view", name: "Bow ticket", nameJa: "舳先の半券" });
   }
+  if (choice.fukuGift) {
+    const doll = prog.flags.lastIndexOf("doll") > prog.flags.lastIndexOf("look");
+    giveToy(doll
+      ? { id: "wood-doll", name: "Wooden doll", nameJa: "木の人形" }
+      : { id: "shop-paper", name: "Shop paper", nameJa: "店の紙" });
+  }
+  if (choice.rinGift) {
+    const secretLane = prog.flags.lastIndexOf("secret-lane") > prog.flags.lastIndexOf("smell");
+    giveToy(secretLane
+      ? { id: "lane-cloth", name: "Counter cloth", nameJa: "カウンターの布" }
+      : { id: "smell-skewer", name: "Smell-map skewer", nameJa: "においの串" });
+  }
   if (choice.dango) {
     const kusa = prog.flags.lastIndexOf("kusa") > prog.flags.lastIndexOf("mita");
     giveToy(kusa
@@ -515,7 +558,10 @@ const DISHES = {
   "taiyaki-street": ["たい焼き", "Taiyaki"],
   oden: ["おでん", "Oden"],
   "taiyaki-oji": ["たい焼き", "Taiyaki"],
-  amazake: ["甘酒", "Amazake"]
+  amazake: ["甘酒", "Amazake"],
+  "amazake-yoko": ["甘酒", "Amazake"],
+  "ningyo-yaki": ["人形焼", "Ningyo-yaki"],
+  "xmas-patisserie": ["苺のケーキ", "Shortcake"]
 };
 
 function noteDish(missionId, detail) {

@@ -354,9 +354,28 @@ button { cursor: pointer; }
   50% { transform: translateY(1.4px) scale(1.04, 0.94); }
 }
 .bubble.cats-clear { top: calc(50% - 214px); }
+#map.sky-longest {
+  box-shadow: inset 0 0 90px rgba(20, 28, 64, 0.28);
+}
 #map.sky-gold::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
   background: rgba(255, 176, 86, 0.12);
+}
+#map.map-panning .pedestrian svg,
+#map.map-panning .pedestrian .arm,
+#map.map-panning .critter,
+#map.map-panning .critter svg,
+#map.map-panning .light-tree,
+#map.map-panning .furn.chochin,
+#map.map-panning .imo-truck .steam-bit,
+#map.map-panning .sprite .bob {
+  animation-play-state: paused;
+}
+#game.map-panning .petal,
+#game.map-panning .raindrop,
+#game.map-panning .snowflake,
+#game.map-panning .firework {
+  animation-play-state: paused;
 }
 .ema-plaque svg { width: 22px; height: 22px; display: block; margin: 0 auto 2px; }
 .usu-hand { transform-box: fill-box; transform-origin: center; }
@@ -369,6 +388,8 @@ button { cursor: pointer; }
 }
 .paper-lantern.glow { background: #ffb15a; box-shadow: 0 0 12px 4px rgba(255, 196, 110, 0.7); }
 .paper-lantern.lit { background: #e15b5b; box-shadow: 0 0 10px 3px rgba(255, 140, 90, 0.55); }
+.bake-iron { display: flex; justify-content: space-around; align-items: center; height: 72px; margin: 8px 0; border-radius: 16px; background: #8a5a4a; }
+.bake-iron i { width: 28px; height: 28px; border-radius: 50%; background: #f0c36a; }
 .yuzu-tub { position: relative; height: 110px; margin: 8px 0; border-radius: 18px; background: #9fd4f2; overflow: hidden; }
 .yuzu-float {
   position: absolute; top: 42%; width: 36px; height: 36px; border: 0; border-radius: 50%;

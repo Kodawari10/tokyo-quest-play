@@ -403,7 +403,24 @@ function initMap() {
     preserveDrawingBuffer: true
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }), "top-right");
-  map.on("dragstart", () => { state.userPanned = true; });
+  map.on("dragstart", () => {
+    state.userPanned = true;
+    setMapPanning(true);
+    document.getElementById("game").classList.add("map-panning");
+  });
+  map.on("dragend", () => {
+    setMapPanning(false);
+    document.getElementById("game").classList.remove("map-panning");
+  });
+  map.on("movestart", () => {
+    if (!state.userPanned) return;
+    setMapPanning(true);
+    document.getElementById("game").classList.add("map-panning");
+  });
+  map.on("moveend", () => {
+    setMapPanning(false);
+    document.getElementById("game").classList.remove("map-panning");
+  });
   map.on("click", (e) => {
     if (state.busy || photoMode) return;
     if (e.originalEvent && e.originalEvent.target.closest(".char-marker")) return;
@@ -546,6 +563,12 @@ function buildMarkers() {
 
 let lastJump = 0;
 let townAt = 0;
+let mapPanning = false;
+function setMapPanning(on) {
+  mapPanning = !!on;
+  const el = document.getElementById("map");
+  if (el) el.classList.toggle("map-panning", mapPanning);
+}
 function step(dt) {
   if (!map) return;
   maybeWeather();
@@ -651,6 +674,7 @@ function step(dt) {
       if (bubble.textContent !== word) bubble.textContent = word;
     } else if (bubble) bubble.remove();
   }
+  if (mapPanning && window.innerWidth < 520) return;
   stepNear = nearbyPlace();
   updateBubble();
   updateCompass();
@@ -970,6 +994,7 @@ function applySky() {
     pin.classList.toggle("door-pine", !!state.doorPine && pin.dataset.place === "my-room");
   });
   ["dawn", "noon", "gold", "dusk", "night"].forEach((name) => el.classList.toggle("sky-" + name, name === sky));
+  el.classList.toggle("sky-longest", inWhen({ ranges: [{ month: 12, from: 21, to: 22 }] }));
   const season = seasonId();
   ["sakura", "natsu", "momiji", "fuyu"].forEach((s) => {
     el.classList.toggle("season-" + s, s === season);
@@ -1846,6 +1871,8 @@ function openCard(place) {
   cardPlace = place;
   cardMode = "play";
   ritual = 0;
+  mochiTurned = false;
+  bakeStep = 0;
   state.busy = true;
   state.dest = null;
   clearTimeout(waitTimer);
@@ -2043,6 +2070,12 @@ function renderCard() {
       <p id="lantern-count">0 / 4</p>
       <button class="btn primary" id="lantern-tap" type="button" style="width:100%">灯す Light</button>`;
     requestAnimationFrame(runLanterns);
+  } else if (m.kind === "bake") {
+    bakeStep = 0;
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <div class="bake-iron" id="bake-iron"><i></i><i></i><i></i></div>
+      <p id="bake-label">生地を流す Pour</p>
+      <button class="btn primary" id="bake-tap" type="button" style="width:100%">流す Pour</button>`;
   } else if (m.kind === "yuzu") {
     yuzuN = 0;
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
@@ -2356,6 +2389,8 @@ let lanternN = 0;
 let lanternAt = 0;
 let lanternFrame = 0;
 let yuzuN = 0;
+let bakeStep = 0;
+let mochiTurned = false;
 function runLanterns() {
   const lane = document.getElementById("lantern-lane");
   if (!lane) { lanternFrame = 0; return; }
@@ -2564,6 +2599,8 @@ function finish(detailLine) {
   if (m.id === "cat-sketch") giveToy({ id: "yanaka-cat-friend", name: "Yanaka cat friend", nameJa: "谷中の猫ともだち" });
   if (m.id === "hagoita") giveToy({ id: "hagoita", name: "Battledore", nameJa: hagoPaddle === "cat" ? "猫の羽子板" : hagoPaddle === "fuji" ? "富士の羽子板" : "鶴の羽子板" });
   if (m.id === "osoji") state.doorPine = true;
+  if (m.id === "xmas-lights" || m.id === "xmas-patisserie") grantWear("scarf");
+  if (inWhen({ ranges: [{ month: 12, from: 21, to: 22 }] })) showToast("いちばん長い夜。あったかくして。");
   if (m.id === "oden" || m.id === "taiyaki-oji" || m.id === "amazake") {
     state.emote = "♪";
     paintCharacter();
@@ -2643,6 +2680,8 @@ function bind() {
     const lanternTap = e.target.closest("#lantern-tap");
     const yuzuBtn = e.target.closest("[data-yuzu]");
     const yuzuSoak = e.target.closest("#yuzu-soak");
+    const bakeTap = e.target.closest("#bake-tap");
+    const mochiTurn = e.target.closest("#mochi-turn");
     const hopJump = e.target.closest("#hop-jump");
     const pull = e.target.closest("#gacha-pull");
     const fortune = e.target.closest("[data-fortune]");
@@ -2702,6 +2741,27 @@ function bind() {
       finish("You smell like citrus. Kabocha after, and the walk home is warmer.");
       return;
     }
+    if (mochiTurn) {
+      mochiTurned = true;
+      const m = missionById(cardPlace.mission);
+      mochiTurn.outerHTML = `<div class="choices">` + m.choices.map((c) => `<button class="choice" data-choice="${esc(c.id)}"><b>${esc(c.label)}</b><span>${esc(c.sub)}</span></button>`).join("") + `</div>`;
+      return;
+    }
+    if (bakeTap) {
+      bakeStep += 1;
+      const label = document.getElementById("bake-label");
+      if (bakeStep === 1) {
+        if (label) label.textContent = "返す Flip";
+        bakeTap.textContent = "返す Flip";
+      } else if (bakeStep === 2) {
+        if (label) label.textContent = "外す Lift";
+        bakeTap.textContent = "外す Lift";
+      } else {
+        giveToy({ id: "ningyo-yaki", name: "Ningyo-yaki", nameJa: "人形焼" });
+        finish("Warm ningyo-yaki, lifted before the edge darkened.");
+      }
+      return;
+    }
     if (hopJump) {
       const dot = document.getElementById("hop-dot");
       const x = Number(dot && dot.dataset.x || 0);
@@ -2756,6 +2816,11 @@ function bind() {
         if (rhythmHits >= 3) {
           clearTimeout(rhythmTimer);
           const m = missionById(cardPlace.mission);
+          if (m.id === "mochi" && !mochiTurned) {
+            const box = document.querySelector(".rhythm");
+            if (box) box.outerHTML = `<button class="btn primary" id="mochi-turn" type="button" style="width:100%">返す Turn the mochi</button>`;
+            return;
+          }
           if (m.choices && m.choices.length) {
             const box = document.querySelector(".rhythm");
             if (box) {
@@ -2940,6 +3005,11 @@ function bind() {
         else if (photoMarks.length < 3) photoMarks.push(id);
       }
       if (stamp) photoDated = !photoDated;
+      if (e.target.closest("#photo-hanabi")) {
+        if (!done("fireworks")) { showToast("The river show is still a memory you have not made."); return; }
+        setPhotoMode(false);
+        startHanabi();
+      }
     });
   }
   const photoSave = document.getElementById("photo-save");
