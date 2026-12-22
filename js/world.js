@@ -24,7 +24,8 @@ const STATIONS = [
   { id: "st-akihabara", name: "Akihabara", nameJa: "秋葉原", line: "JR", lat: 35.698367, lng: 139.773032, osm: "node/6780109836", east: true },
   { id: "st-ueno", name: "Ueno", nameJa: "上野", line: "JR", lat: 35.712167, lng: 139.778196, osm: "node/460049585", east: true },
   { id: "st-asakusa", name: "Asakusa", nameJa: "浅草", line: "Ginza line", lat: 35.710842, lng: 139.797816, osm: "node/6237151013", east: true },
-  { id: "st-ningyocho", name: "Ningyocho", nameJa: "人形町", line: "Hibiya line", lat: 35.68628, lng: 139.78219, osm: "node/1926355396", east: true }
+  { id: "st-ningyocho", name: "Ningyocho", nameJa: "人形町", line: "Hibiya line", lat: 35.68628, lng: 139.78219, osm: "node/1926355396", east: true },
+  { id: "st-shibamata", name: "Shibamata", nameJa: "柴又", line: "Keisei", lat: 35.7564295, lng: 139.8751807, osm: "node/2545214081", east: true }
 ];
 
 const MISSIONS = [
@@ -742,8 +743,8 @@ const MISSIONS = [
   {
     id: "omisoka", secret: false, glyph: "bowl", area: "Kagurazaka", areaJa: "神楽坂",
     title: "Year-end soba", titleJa: "年越しそば",
-    when: { month: 12, from: 31, to: 31 },
-    blurb: "Toshikoshi soba on the last evening of the year.",
+    when: { month: 12, from: 28, to: 31 },
+    blurb: "Toshikoshi soba as the year leans toward its last evening.",
     verb: "Slurp", verbJa: "すする", kind: "choice",
     prompt: "The year is almost over. The noodles are long on purpose.",
     promptJa: "長い麺",
@@ -848,9 +849,9 @@ const MISSIONS = [
     tip: "Tsukuda Bridge is way/131156028. The view is from the Tsukishima bank, looking up the Sumida."
   },
   {
-    id: "shibamata", secret: false, glyph: "lane", area: "Shibamata", areaJa: "柴又",
+    id: "shibamata", secret: false, east: true, glyph: "lane", area: "Shibamata", areaJa: "柴又",
     title: "Taishakuten approach", titleJa: "帝釈天参道",
-    blurb: "The sando of Shibamata Taishakuten. Low shops, a smiling gate ahead.",
+    blurb: "The sando of Shibamata Taishakuten. Low shops, carved wooden panels, a smiling gate ahead.",
     verb: "Walk", verbJa: "歩く", kind: "confirm",
     prompt: "The street is for walking slowly.",
     promptJa: "参道", button: "Walk the sando", buttonJa: "参道を",
@@ -859,18 +860,18 @@ const MISSIONS = [
     tip: "The approach is way/60617043. Taishakuten itself is way/60617246, a short walk further. The street is a local shopping lane, not a stage set."
   },
   {
-    id: "dango", secret: false, glyph: "bowl", area: "Shibamata", areaJa: "柴又",
+    id: "dango", secret: false, east: true, glyph: "bowl", area: "Shibamata", areaJa: "柴又",
     title: "Kusa dango", titleJa: "草だんご",
     blurb: "Takagiya, the shop on the sando known for kusa dango.",
-    verb: "Buy", verbJa: "買う", kind: "confirm",
-    prompt: "Green, soft, and wrapped to walk with.",
-    promptJa: "高木屋", button: "Take a skewer", buttonJa: "一本",
+    verb: "Make", verbJa: "作る", kind: "dango",
+    prompt: "Pound the mugwort dough, roll three rounds, and top them with anko.",
+    promptJa: "高木屋",
     reward: "The mugwort is gentle. You eat it before the gate.",
     tipTitle: "Local tip",
     tip: "Takagiya is node/1883572044 on the Taishakuten approach. Kusa dango is the sweet that shop is known for."
   },
   {
-    id: "gen-wait", secret: false, glyph: "stream", area: "Shibamata", areaJa: "江戸川",
+    id: "gen-wait", secret: false, east: true, glyph: "stream", area: "Shibamata", areaJa: "江戸川",
     title: "Waiting on the rope", titleJa: "げんの縄",
     blurb: "Gen, the Yagiri boatman, waits with the next crossing.",
     verb: "Wait", verbJa: "待つ", kind: "confirm",
@@ -879,7 +880,7 @@ const MISSIONS = [
     reward: "The river keeps moving. He does not hurry it."
   },
   {
-    id: "gen-fare", secret: false, glyph: "stream", area: "Shibamata", areaJa: "江戸川",
+    id: "gen-fare", secret: false, east: true, glyph: "stream", area: "Shibamata", areaJa: "江戸川",
     title: "The return fare", titleJa: "帰りの渡し",
     blurb: "Gen ties up. What he gives you depends on the first crossing.",
     verb: "Step off", verbJa: "降りる", kind: "confirm",
@@ -912,11 +913,11 @@ const MISSIONS = [
     ]
   },
   {
-    id: "yagiri", secret: true, glyph: "stream", area: "Shibamata", areaJa: "江戸川",
+    id: "yagiri", secret: true, east: true, glyph: "stream", area: "Shibamata", areaJa: "江戸川",
     title: "Yagiri ferry", titleJa: "矢切の渡し",
-    blurb: "The little ferry across the Edogawa. Keep the boat in the channel.",
+    blurb: "The little ferry across the Edogawa. A short, calm crossing.",
     verb: "Cross", verbJa: "渡る", kind: "ferry",
-    prompt: "The current slides you sideways. Steer until the far bank.",
+    prompt: "The current is gentle. Keep the boat near the middle until the far bank.",
     promptJa: "渡し",
     reward: "One crossing. The far bank is quieter.",
     tipTitle: "Local tip",
@@ -1179,9 +1180,9 @@ const MISSIONS = [
   {
     id: "ningyo-yaki", secret: false, east: true, glyph: "bowl", area: "Ningyocho", areaJa: "人形町",
     title: "Ningyo-yaki", titleJa: "重盛の人形焼",
-    blurb: "Shigemori's ningyo-yaki. Pour, flip, and take them off before they burn.",
+    blurb: "Shigemori's ningyo-yaki. Pour, flip, and lift in the golden window.",
     verb: "Bake", verbJa: "焼く", kind: "bake",
-    prompt: "Pour the batter, flip when the iron glows, and lift them before the edge darkens.",
+    prompt: "Pour, flip, then lift while the iron is gold. A little late is still a cute crispy cake.",
     promptJa: "人形焼"
   },
   {
@@ -1198,10 +1199,10 @@ const MISSIONS = [
   {
     id: "karakuri", secret: false, east: true, glyph: "station", area: "Ningyocho", areaJa: "人形町",
     title: "Karakuri clock", titleJa: "からくり櫓",
-    blurb: "The Ningyocho karakuri tower. The figures come out on the hour.",
-    verb: "Watch", verbJa: "見る", kind: "confirm",
+    blurb: "The Ningyocho karakuri tower. The figures come out on the hour and the half hour.",
+    verb: "Watch", verbJa: "見る", kind: "karakuri",
     prompt: "The little doors open. Nobody hurries the figures.",
-    promptJa: "からくり", button: "Watch the hour", buttonJa: "見る",
+    promptJa: "からくり", button: "Watch the show", buttonJa: "見る",
     reward: "The doors close. The street keeps its ordinary pace.",
     tipTitle: "Local tip",
     tip: "The Ningyocho karakuri tower is node/6199655789, beside the station street."
@@ -1228,6 +1229,28 @@ const MISSIONS = [
     reward: "The cake is cold. Your scarf catches a crumb.",
     tipTitle: "Local tip",
     tip: "Yoku Moku at Tokyo Midtown Yaesu is node/13944294801. Christmas cake here is a boxed shortcake, not a party."
+  },
+  {
+    id: "hatsuhinode", secret: false, east: true, glyph: "stream", area: "Odaiba", areaJa: "お台場",
+    title: "First sunrise", titleJa: "初日の出",
+    when: { month: 1, from: 1, to: 1 },
+    blurb: "Hatsuhinode from Odaiba Seaside Park, looking over Tokyo Bay.",
+    verb: "Watch", verbJa: "見る", kind: "confirm",
+    prompt: "The bay is still dark. Then the rim of the sun sits on the water.",
+    promptJa: "初日の出", button: "Watch the sunrise", buttonJa: "見る",
+    reward: "The first light of the year. Your breath is small and gold.",
+    tipTitle: "Local tip",
+    tip: "Odaiba Seaside Park is node/3349902309. People come to the bay for hatsuhinode. This stop is the park shore, not a mountain trail."
+  },
+  {
+    id: "osechi", secret: false, glyph: "bowl", area: "Shibuya", areaJa: "渋谷",
+    title: "Hatsumode prep", titleJa: "初詣のしたく",
+    when: { ranges: [{ month: 12, from: 28, to: 31 }, { month: 1, from: 1, to: 1 }] },
+    blurb: "At home, the osechi box comes out before the first shrine visit.",
+    verb: "Set out", verbJa: "並べる", kind: "confirm",
+    prompt: "The lacquer box is small. Tomorrow can wait until the food is ready.",
+    promptJa: "おせち", button: "Set the box out", buttonJa: "並べる",
+    reward: "The osechi box sits by the window. The year is almost ready."
   }
 ];
 
@@ -1344,6 +1367,8 @@ const EXTRA_PLACES = [
   { id: "karakuri-tower", mission: "karakuri", name: "Ningyocho karakuri tower", nameJa: "人形町からくり櫓", areaJa: "人形町", lat: 35.68536, lng: 139.78302, osm: "node/6199655789", radius: 28 },
   { id: "kawase", mission: "toy-shop", name: "Kawase", nameJa: "川瀬商店", areaJa: "人形町", lat: 35.68936, lng: 139.77947, osm: "node/6165039740", radius: 28 },
   { id: "yokumoku-yaesu", mission: "xmas-patisserie", name: "Yoku Moku Yaesu", nameJa: "ヨックモック", areaJa: "八重洲", lat: 35.68143, lng: 139.76823, osm: "node/13944294801", radius: 32 },
+  { id: "odaiba-shore", mission: "hatsuhinode", name: "Odaiba Seaside Park", nameJa: "お台場海浜公園", areaJa: "お台場", lat: 35.62991, lng: 139.7788, osm: "node/3349902309", radius: 70 },
+  { id: "osechi-home", mission: "osechi", name: "Osechi at home", nameJa: "家のおせち", areaJa: "渋谷", lat: 35.65955, lng: 139.70235, osm: "player-home", radius: 28 },
   { id: "hyogo", mission: "hyogo", name: "Hyogo Yokocho", nameJa: "兵庫横丁", areaJa: "神楽坂", lat: 35.7024504, lng: 139.7398422, osm: "node/10681466205", radius: 28 },
   { id: "kagura-manju", mission: "manju", name: "Kagurazaka Manju", nameJa: "神楽坂まんじゅう", areaJa: "神楽坂", lat: 35.70244, lng: 139.73867, osm: "node/6842019534", radius: 28 },
   { id: "manju-cat", mission: "manju-back", name: "The shop cat", nameJa: "店の猫", areaJa: "神楽坂", lat: 35.7025, lng: 139.7388, osm: "node/6842019534", radius: 28 },

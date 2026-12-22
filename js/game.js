@@ -403,12 +403,17 @@ function initMap() {
     preserveDrawingBuffer: true
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }), "top-right");
-  map.on("dragstart", () => {
+  map.on("dragstart", (e) => {
     state.userPanned = true;
     setMapPanning(true);
     document.getElementById("game").classList.add("map-panning");
+    startPanCache(e);
+  });
+  map.on("drag", (e) => {
+    movePanCache(e);
   });
   map.on("dragend", () => {
+    endPanCache();
     setMapPanning(false);
     document.getElementById("game").classList.remove("map-panning");
   });
@@ -418,6 +423,7 @@ function initMap() {
     document.getElementById("game").classList.add("map-panning");
   });
   map.on("moveend", () => {
+    endPanCache();
     setMapPanning(false);
     document.getElementById("game").classList.remove("map-panning");
   });
@@ -442,7 +448,7 @@ function initMap() {
   el.innerHTML = spriteHtml();
   el.addEventListener("click", (ev) => {
     ev.stopPropagation();
-    if (restPose === "sit" || restPose === "yawn" || restPose === "nap") {
+    if (restPose === "sit" || restPose === "yawn" || restPose === "stretch" || restPose === "nap") {
       idleFor = 0;
       restPose = "wake";
       wakeUntil = performance.now() + 900;
@@ -569,6 +575,49 @@ function setMapPanning(on) {
   const el = document.getElementById("map");
   if (el) el.classList.toggle("map-panning", mapPanning);
 }
+let panCacheOn = false;
+let panCachePoint = null;
+function startPanCache(e) {
+  if (window.innerWidth >= 520 || !map) return;
+  const src = map.getCanvas();
+  if (!src || src.width < 8) return;
+  const mapEl = document.getElementById("map");
+  let overlay = document.getElementById("pan-cache");
+  if (!overlay) {
+    overlay = document.createElement("canvas");
+    overlay.id = "pan-cache";
+    mapEl.appendChild(overlay);
+  }
+  overlay.width = src.width;
+  overlay.height = src.height;
+  overlay.style.width = src.clientWidth + "px";
+  overlay.style.height = src.clientHeight + "px";
+  try { overlay.getContext("2d").drawImage(src, 0, 0); }
+  catch (err) { return; }
+  overlay.hidden = false;
+  overlay.style.transform = "translate(0px, 0px)";
+  src.style.visibility = "hidden";
+  panCacheOn = true;
+  panCachePoint = e && e.point ? { x: e.point.x, y: e.point.y } : null;
+}
+function movePanCache(e) {
+  if (!panCacheOn || !e || !e.point || !panCachePoint) return;
+  const overlay = document.getElementById("pan-cache");
+  if (!overlay) return;
+  overlay.style.transform = "translate(" + (e.point.x - panCachePoint.x) + "px, " + (e.point.y - panCachePoint.y) + "px)";
+}
+function endPanCache() {
+  if (!panCacheOn) return;
+  panCacheOn = false;
+  panCachePoint = null;
+  const overlay = document.getElementById("pan-cache");
+  if (overlay) overlay.hidden = true;
+  if (map) {
+    const src = map.getCanvas();
+    if (src) src.style.visibility = "";
+    map.triggerRepaint();
+  }
+}
 function step(dt) {
   if (!map) return;
   maybeWeather();
@@ -635,18 +684,21 @@ function step(dt) {
   } else if (!state.busy) {
     idleFor += dt;
     const warmSpot = dist(here(), { lat: 35.65955, lng: 139.70235 }) < 55 || dist(here(), { lat: 35.7244, lng: 139.76449 }) < 55;
-    restPose = idleFor > (warmSpot ? 6 : 12) ? "nap" : idleFor > 7 ? "yawn" : idleFor > 3 ? "sit" : "";
+    restPose = warmSpot
+      ? (idleFor > 6 ? "nap" : idleFor > 5 ? "stretch" : idleFor > 3.5 ? "yawn" : idleFor > 2 ? "sit" : "")
+      : (idleFor > 12 ? "nap" : idleFor > 9 ? "stretch" : idleFor > 7 ? "yawn" : idleFor > 3 ? "sit" : "");
   }
   const sp = document.getElementById("sprite");
   if (sp) {
     sp.classList.toggle("walking", moving && !atRed);
     sp.classList.toggle("wait-light", atRed);
     sp.classList.toggle("idle", !moving && !restPose);
-    sp.classList.toggle("sit", restPose === "sit" || restPose === "yawn" || restPose === "nap");
+    sp.classList.toggle("sit", restPose === "sit" || restPose === "yawn" || restPose === "stretch" || restPose === "nap");
     sp.classList.toggle("yawn", restPose === "yawn");
+    sp.classList.toggle("stretch", restPose === "stretch");
     sp.classList.toggle("nap", restPose === "nap");
     sp.classList.toggle("wake", restPose === "wake");
-    const homeNap = restPose === "nap" && dist(here(), { lat: 35.65955, lng: 139.70235 }) < 55;
+    const homeNap = restPose === "nap" && dist(here(), { lat: 35.65955, lng: 139.70235 }) < 55 && seasonId() === "fuyu";
     sp.classList.toggle("kotatsu-nap", homeNap);
     sp.classList.toggle("snow-nap", restPose === "nap" && snowingNow() && !homeNap);
     const glance = stepNear;
@@ -656,14 +708,16 @@ function step(dt) {
     sp.style.transform = `scaleX(${state.facing})`;
     const fold = restPose === "nap"
       ? ["rotate(96 34 78)", "rotate(78 48 78)"]
-      : (restPose === "sit" || restPose === "yawn")
-        ? ["rotate(76 34 74)", "rotate(-76 48 74)"]
-        : ["", ""];
+      : restPose === "stretch"
+        ? ["rotate(18 34 74)", "rotate(-18 48 74)"]
+        : (restPose === "sit" || restPose === "yawn")
+          ? ["rotate(76 34 74)", "rotate(-76 48 74)"]
+          : ["", ""];
     sp.querySelectorAll(".leg").forEach((leg, i) => {
       if (fold[i]) leg.setAttribute("transform", fold[i]);
       else leg.removeAttribute("transform");
     });
-    const word = restPose === "nap" ? "zzz" : restPose === "yawn" ? "ふぁ" : "";
+    const word = restPose === "nap" ? "zzz" : restPose === "yawn" ? "ふぁ" : restPose === "stretch" ? "んー" : "";
     let bubble = sp.querySelector(".rest-bubble");
     if (word) {
       if (!bubble) {
@@ -1913,6 +1967,8 @@ function stopMinis() {
   hopFrame = 0;
   cancelAnimationFrame(lanternFrame);
   lanternFrame = 0;
+  cancelAnimationFrame(bakeFrame);
+  bakeFrame = 0;
 }
 function closeCard() {
   const place = cardPlace;
@@ -2072,10 +2128,25 @@ function renderCard() {
     requestAnimationFrame(runLanterns);
   } else if (m.kind === "bake") {
     bakeStep = 0;
+    bakeAt = 0;
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
       <div class="bake-iron" id="bake-iron"><i></i><i></i><i></i></div>
+      <div class="bake-heat" id="bake-heat" hidden><i class="gold"></i><i class="fill" id="bake-fill"></i></div>
       <p id="bake-label">生地を流す Pour</p>
       <button class="btn primary" id="bake-tap" type="button" style="width:100%">流す Pour</button>`;
+  } else if (m.kind === "karakuri") {
+    const wait = karakuriWait();
+    const showing = wait <= 0;
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <p id="karakuri-note">${showing ? "いま上演中。 The figures are out." : "次の上演まで " + Math.ceil(wait / 60) + " 分。 Next show in " + Math.ceil(wait / 60) + " min."}</p>
+      <button class="btn primary" data-confirm="1" style="width:100%" ${showing ? "" : "disabled"}>見る Watch</button>
+      ${showing ? "" : `<button class="btn" id="karakuri-skip" type="button" style="width:100%;margin-top:8px">先へ Skip ahead</button>`}`;
+  } else if (m.kind === "dango") {
+    dangoStep = 0;
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <div class="dango-board" id="dango-board"><i></i><i></i><i></i></div>
+      <p id="dango-label">つく Pound</p>
+      <button class="btn primary" id="dango-tap" type="button" style="width:100%">つく Pound</button>`;
   } else if (m.kind === "yuzu") {
     yuzuN = 0;
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
@@ -2318,7 +2389,7 @@ function runFerry() {
   const boat = document.getElementById("ferry-boat");
   if (!boat) { ferryFrame = 0; return; }
   ferryY -= 0.42;
-  ferryX += ferrySteer * 0.7 + Math.sin(ferryY * 0.35) * 0.18;
+  ferryX += ferrySteer * 0.55 + Math.sin(ferryY * 0.22) * 0.08;
   ferrySteer *= 0.9;
   if (ferryX < 16 || ferryX > 84) {
     ferrySplash += 1;
@@ -2390,6 +2461,30 @@ let lanternAt = 0;
 let lanternFrame = 0;
 let yuzuN = 0;
 let bakeStep = 0;
+let bakeAt = 0;
+let bakeFrame = 0;
+let dangoStep = 0;
+function karakuriWait() {
+  const now = new Date();
+  const into = now.getMinutes() % 30;
+  const sec = into * 60 + now.getSeconds();
+  if (sec <= 50) return 0;
+  return 30 * 60 - sec;
+}
+function runBakeHeat() {
+  const heat = document.getElementById("bake-heat");
+  if (!heat || bakeStep < 2) { bakeFrame = 0; return; }
+  const t = (performance.now() - bakeAt) / 1000;
+  const fill = document.getElementById("bake-fill");
+  if (fill) fill.style.width = Math.min(100, (t / 8) * 100) + "%";
+  const iron = document.getElementById("bake-iron");
+  if (iron) {
+    iron.classList.toggle("golden", t >= 2.2 && t <= 4.8);
+    iron.classList.toggle("toasty", t > 4.8 && t <= 7.2);
+    iron.classList.toggle("crisp", t > 7.2);
+  }
+  bakeFrame = requestAnimationFrame(runBakeHeat);
+}
 let mochiTurned = false;
 function runLanterns() {
   const lane = document.getElementById("lantern-lane");
@@ -2599,6 +2694,8 @@ function finish(detailLine) {
   if (m.id === "cat-sketch") giveToy({ id: "yanaka-cat-friend", name: "Yanaka cat friend", nameJa: "谷中の猫ともだち" });
   if (m.id === "hagoita") giveToy({ id: "hagoita", name: "Battledore", nameJa: hagoPaddle === "cat" ? "猫の羽子板" : hagoPaddle === "fuji" ? "富士の羽子板" : "鶴の羽子板" });
   if (m.id === "osoji") state.doorPine = true;
+  if (m.id === "osechi") giveToy({ id: "osechi-box", name: "Osechi box", nameJa: "おせち" });
+  if (m.id === "hatsuhinode") giveToy({ id: "first-sun", name: "First sunrise", nameJa: "初日の出" });
   if (m.id === "xmas-lights" || m.id === "xmas-patisserie") grantWear("scarf");
   if (inWhen({ ranges: [{ month: 12, from: 21, to: 22 }] })) showToast("いちばん長い夜。あったかくして。");
   if (m.id === "oden" || m.id === "taiyaki-oji" || m.id === "amazake") {
@@ -2681,6 +2778,8 @@ function bind() {
     const yuzuBtn = e.target.closest("[data-yuzu]");
     const yuzuSoak = e.target.closest("#yuzu-soak");
     const bakeTap = e.target.closest("#bake-tap");
+    const dangoTap = e.target.closest("#dango-tap");
+    const karakuriSkip = e.target.closest("#karakuri-skip");
     const mochiTurn = e.target.closest("#mochi-turn");
     const hopJump = e.target.closest("#hop-jump");
     const pull = e.target.closest("#gacha-pull");
@@ -2747,18 +2846,54 @@ function bind() {
       mochiTurn.outerHTML = `<div class="choices">` + m.choices.map((c) => `<button class="choice" data-choice="${esc(c.id)}"><b>${esc(c.label)}</b><span>${esc(c.sub)}</span></button>`).join("") + `</div>`;
       return;
     }
+    if (karakuriSkip) {
+      finish("The doors open on a skipped half hour. The figures bow, then go back in.");
+      return;
+    }
+    if (dangoTap) {
+      dangoStep += 1;
+      const label = document.getElementById("dango-label");
+      const board = document.getElementById("dango-board");
+      if (dangoStep < 3) {
+        if (label) label.textContent = "つく Pound " + dangoStep + " / 3";
+      } else if (dangoStep < 6) {
+        if (board) board.classList.add("rolled");
+        if (label) label.textContent = "まるめる Roll " + (dangoStep - 3) + " / 3";
+        dangoTap.textContent = "まるめる Roll";
+      } else if (dangoStep === 6) {
+        if (label) label.textContent = "あんこ Anko";
+        dangoTap.textContent = "あんこ Anko";
+      } else {
+        if (board) board.classList.add("anko");
+        giveToy({ id: "kusa-skewer", name: "Kusa dango", nameJa: "草だんご" });
+        finish("Three green rounds, a little anko, and the sando still ahead.");
+      }
+      return;
+    }
     if (bakeTap) {
-      bakeStep += 1;
       const label = document.getElementById("bake-label");
-      if (bakeStep === 1) {
+      if (bakeStep === 0) {
+        bakeStep = 1;
         if (label) label.textContent = "返す Flip";
         bakeTap.textContent = "返す Flip";
-      } else if (bakeStep === 2) {
-        if (label) label.textContent = "外す Lift";
+      } else if (bakeStep === 1) {
+        bakeStep = 2;
+        bakeAt = performance.now();
+        const heat = document.getElementById("bake-heat");
+        if (heat) heat.hidden = false;
+        if (label) label.textContent = "金色まで待つ Golden window";
         bakeTap.textContent = "外す Lift";
+        requestAnimationFrame(runBakeHeat);
       } else {
+        const t = (performance.now() - bakeAt) / 1000;
+        if (t < 2.2) {
+          showToast("まだ早い。 A little longer.");
+          return;
+        }
         giveToy({ id: "ningyo-yaki", name: "Ningyo-yaki", nameJa: "人形焼" });
-        finish("Warm ningyo-yaki, lifted before the edge darkened.");
+        if (t <= 4.8) finish("Warm ningyo-yaki, lifted in the golden window.");
+        else if (t <= 7.2) finish("A bit toasty, still cute, and still yours.");
+        else finish("Crispy at the edge, still collectible, still warm.");
       }
       return;
     }

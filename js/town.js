@@ -34,7 +34,8 @@ const QUARTERS = [
   { id: "kagura", lat: 35.7015, lng: 139.7412, row: [["machiya", -32, 20], ["kissaten", 28, 26], ["izakaya", 8, -28], ["pole", -16, 48]] },
   { id: "shimokita", lat: 35.6616, lng: 139.6685, row: [["mansion", -28, 30], ["machiya", 34, 16], ["vend", 8, -26], ["pole", -20, 52]] },
   { id: "kichijoji", lat: 35.70314, lng: 139.58022, row: [["machiya", -30, 22], ["izakaya", 28, 18], ["vend", 8, -24], ["pole", -16, 46]] },
-  { id: "ningyocho", lat: 35.68628, lng: 139.78219, row: [["machiya", -28, 20], ["kura", 26, 16], ["shrine", 8, -26], ["pole", -14, 44]] }
+  { id: "ningyocho", lat: 35.68628, lng: 139.78219, row: [["machiya", -28, 20], ["kura", 26, 16], ["shrine", 8, -26], ["pole", -14, 44]] },
+  { id: "shibamata", lat: 35.75796, lng: 139.87707, row: [["machiya", -30, 18], ["shrine", 28, -16], ["kura", 8, 36], ["pole", -16, 48]] }
 ];
 
 let clusterMarkers = [];

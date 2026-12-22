@@ -413,9 +413,12 @@ function renderHome() {
     return `<i class="sticker s-${s.id}" style="left:${12 + (i % 4) * 22}%;top:${18 + (i % 3) * 18}%">${sticker.label}</i>`;
   }).join("");
   const kagami = (state.toys || []).some((t) => t.id === "kagami-mochi") ? `<div class="kagami" aria-hidden="true"></div>` : "";
+  const osechiOn = typeof inWhen === "function" && inWhen({ ranges: [{ month: 12, from: 28, to: 31 }, { month: 1, from: 1, to: 3 }] });
+  const osechi = osechiOn || (state.toys || []).some((t) => t.id === "osechi-box") ? `<div class="osechi" aria-hidden="true"></div>` : "";
   view.innerHTML = `<div class="room">
       <div class="room-window"></div>
       ${kagami}
+      ${osechi}
       <div class="room-shelf-art">${placed}</div>
       <div class="photo-frame">${drafts}</div>
     </div>`;
@@ -561,7 +564,10 @@ const DISHES = {
   amazake: ["甘酒", "Amazake"],
   "amazake-yoko": ["甘酒", "Amazake"],
   "ningyo-yaki": ["人形焼", "Ningyo-yaki"],
-  "xmas-patisserie": ["苺のケーキ", "Shortcake"]
+  "xmas-patisserie": ["苺のケーキ", "Shortcake"],
+  dango: ["草だんご", "Kusa dango"],
+  omisoka: ["年越しそば", "Toshikoshi soba"],
+  osechi: ["おせち", "Osechi"]
 };
 
 function noteDish(missionId, detail) {
