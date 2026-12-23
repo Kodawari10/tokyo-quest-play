@@ -20,6 +20,7 @@ function stage(id, top, bottom, inner) {
 function heroWear() {
   const w = state.wear || "";
   if (w === "hat") return `<ellipse cx="80" cy="34" rx="52" ry="14" fill="#f28aaa"/><rect x="40" y="30" width="80" height="12" rx="4" fill="#e07a96"/>`;
+  if (w === "santa") return `<path d="M40 36 L80 4 L120 36 Z" fill="#e15b5b"/><circle cx="122" cy="36" r="8" fill="#fff"/><rect x="38" y="34" width="84" height="10" rx="4" fill="#fff"/>`;
   if (w === "scarf") return `<path d="M36 118 h88 q8 22 -18 30 h-24 q-6 -8 0 -16z" fill="#e07a4a"/>`;
   if (w === "umbrella") return `<path d="M150 10 q-46 22 -54 46 h108 q-8 -24 -54 -46z" fill="#f4b7c8" stroke="#e07a96"/><line x1="150" y1="56" x2="150" y2="150" stroke="#5c4652" stroke-width="3"/>`;
   if (w === "pack") return `<rect x="6" y="96" width="30" height="40" rx="8" fill="#7eb6d4"/>`;
@@ -1002,7 +1003,7 @@ function sceneDress(id) {
   if (id === "gacha") return dressRoof(40, 80, 140, "#f4d2dc");
   if (id === "onigiri") return `<rect x="40" y="40" width="70" height="16" rx="2" fill="#f28aaa"/><rect x="40" y="40" width="14" height="16" fill="#fff"/><rect x="68" y="40" width="14" height="16" fill="#fff"/>`;
   if (id === "vintage") return dressRoof(40, 80, 160, "#8a5a4a") + `<path d="M30 70 h16 v14 h-6 l-4 12 h-6z" fill="#d5ecff"/>`;
-  if (id === "omisoka" || id === "joya" || id === "hatsuhinode" || id === "osechi" || id === "karakuri" || id === "yagiri" || id === "shibamata" || id === "dango" || id === "ningyo-yaki" || id === "amazake-yoko" || id === "suitengu" || id === "toy-shop") return "";
+  if (id === "omisoka" || id === "joya" || id === "hatsuhinode" || id === "osechi" || id === "karakuri" || id === "yagiri" || id === "shibamata" || id === "dango" || id === "ningyo-yaki" || id === "amazake-yoko" || id === "suitengu" || id === "toy-shop" || id === "keyaki" || id === "xmas-chicken" || id === "kakurenbo" || id === "geta" || id === "okami" || id === "xmas-patisserie") return "";
   return dressRoof(30, 70, 120, "#f4d2dc");
 }
 function yearShopDecor() {
@@ -1137,22 +1138,32 @@ SCENE_BUILDERS["amazake-yoko"] = function () {
       ${sign("甘酒横丁")}`);
 };
 SCENE_BUILDERS["ningyo-yaki"] = function () {
-  return stage("ningyo-yaki", "#fff1df", "#f0c36a", `
-      ${dressRoof(50, 56, 260, "#c45c4a")}
-      <rect x="70" y="120" width="240" height="180" rx="12" fill="#fff6ea"/>
-      ${dressNoren(100, 132, 90, "#e07a4a")}
-      <rect x="90" y="230" width="280" height="90" rx="14" fill="#8a5a4a"/>
-      <circle cx="140" cy="274" r="24" fill="#f0c36a"/>
-      <circle cx="200" cy="274" r="24" fill="#e7b83a"/>
-      <circle cx="260" cy="274" r="24" fill="#f0c36a"/>
-      <circle cx="320" cy="274" r="24" fill="#ffe08a"/>
-      <circle cx="140" cy="270" r="3" fill="#5c4652"/>
-      <circle cx="200" cy="270" r="3" fill="#5c4652"/>
-      <circle cx="260" cy="270" r="3" fill="#5c4652"/>
-      ${steam(200, 200, 0.15)}
-      ${steam(300, 196, 0.45)}
-      ${dressChochin(360, 70, "#ffb15a")}
-      ${hero(680, 500, 0.84)}
+  return stage("ningyo-yaki", "#3a2a28", "#c4a35a", `
+      <rect x="0" y="0" width="960" height="540" fill="#5a4034"/>
+      <rect x="36" y="36" width="888" height="370" rx="18" fill="#6b4a3a"/>
+      <rect x="64" y="64" width="200" height="140" rx="8" fill="#f7e7c4"/>
+      <path d="M64 134 h200 M164 64 v140" stroke="#e4c99a" stroke-width="3"/>
+      <ellipse cx="760" cy="88" rx="34" ry="18" fill="#ffe7ae" opacity=".9"/>
+      <rect x="752" y="88" width="16" height="64" fill="#c4a35a"/>
+      <circle cx="760" cy="160" r="16" fill="#ffb15a"/>
+      <rect x="90" y="250" width="520" height="28" rx="6" fill="#8a5a4a"/>
+      <rect x="110" y="292" width="300" height="78" rx="14" fill="#7a4e3e"/>
+      <circle cx="160" cy="330" r="22" fill="#f0c36a"/>
+      <circle cx="220" cy="330" r="22" fill="#e7b83a"/>
+      <circle cx="280" cy="330" r="22" fill="#f0c36a"/>
+      <circle cx="340" cy="330" r="22" fill="#ffe08a"/>
+      <circle cx="154" cy="326" r="2.4" fill="#5c4652"/>
+      <circle cx="166" cy="326" r="2.4" fill="#5c4652"/>
+      <path d="M154 338 q6 5 12 0" fill="none" stroke="#c47a88" stroke-width="1.6"/>
+      <circle cx="214" cy="326" r="2.4" fill="#5c4652"/>
+      <circle cx="226" cy="326" r="2.4" fill="#5c4652"/>
+      <circle cx="274" cy="326" r="2.4" fill="#5c4652"/>
+      <circle cx="286" cy="326" r="2.4" fill="#5c4652"/>
+      ${steam(220, 250, 0.1)}
+      ${steam(320, 246, 0.4)}
+      <rect x="430" y="210" width="70" height="40" rx="8" fill="#fff6ea"/>
+      ${person(500, 250, "#f4b7c8", 0.2)}
+      ${hero(700, 500, 0.82)}
       ${sign("人形焼")}`);
 };
 SCENE_BUILDERS.suitengu = function () {
@@ -1199,11 +1210,10 @@ SCENE_BUILDERS["toy-shop"] = function () {
       ${sign("玩具")}`);
 };
 SCENE_BUILDERS.hatsuhinode = function () {
-  return stage("hatsuhinode", "#1e2744", "#ffb15a", `
-      <rect x="0" y="280" width="960" height="260" fill="#3d6f96"/>
-      <ellipse cx="480" cy="300" rx="220" ry="28" fill="#ffb15a" opacity=".45"/>
-      <circle cx="480" cy="250" r="54" fill="#ffe08a"/>
-      <circle cx="480" cy="250" r="34" fill="#fff6d0"/>
+  const soon = typeof sunrisePhase === "function" && sunrisePhase() === "soon";
+  return stage("hatsuhinode", soon ? "#12182c" : "#1e2744", soon ? "#3d5a80" : "#ffb15a", `
+      <rect x="0" y="280" width="960" height="260" fill="${soon ? "#1d3d5c" : "#3d6f96"}"/>
+      ${soon ? `<circle cx="180" cy="70" r="2" fill="#fff"/><circle cx="260" cy="48" r="2" fill="#fff"/><circle cx="700" cy="60" r="2" fill="#fff"/>` : `<ellipse cx="480" cy="300" rx="220" ry="28" fill="#ffb15a" opacity=".45"/><circle cx="480" cy="250" r="54" fill="#ffe08a"/><circle cx="480" cy="250" r="34" fill="#fff6d0"/>`}
       <rect x="0" y="340" width="960" height="40" fill="#c4b8a8"/>
       ${person(220, 360, "#f4b7c8", 0.1)}
       ${person(280, 368, "#b7ead4", 0.3)}
@@ -1234,10 +1244,66 @@ SCENE_BUILDERS["xmas-lights"] = function () {
 };
 SCENE_BUILDERS["xmas-cake"] = SCENE_BUILDERS["xmas-patisserie"] = function () {
   return stage("xmas-cake", "#fff6ea", "#f4b7c8", `
-      <rect x="160" y="220" width="180" height="90" rx="12" fill="#fff"/>
-      <circle cx="200" cy="214" r="12" fill="#e15b5b"/>
-      <circle cx="240" cy="208" r="12" fill="#e15b5b"/>
-      <circle cx="280" cy="214" r="12" fill="#e15b5b"/>
+      <rect x="0" y="0" width="960" height="540" fill="#6b4a3a"/>
+      <rect x="40" y="40" width="880" height="340" rx="18" fill="#7a5644"/>
+      <ellipse cx="760" cy="90" rx="30" ry="16" fill="#ffe7ae"/>
+      <rect x="140" y="230" width="220" height="80" rx="12" fill="#fff"/>
+      <circle cx="190" cy="222" r="14" fill="#e15b5b"/>
+      <circle cx="240" cy="214" r="14" fill="#e15b5b"/>
+      <circle cx="290" cy="222" r="14" fill="#e15b5b"/>
+      <rect x="232" y="188" width="8" height="28" rx="2" fill="#ffe08a"/>
       ${hero(640, 490, 0.85)}
       ${sign("苺")}`);
+};
+SCENE_BUILDERS.keyaki = function () {
+  return stage("keyaki", "#12182c", "#3a5a88", `
+      ${[0, 1, 2, 3].map((i) => `<rect x="${120 + i * 170}" y="210" width="18" height="120" fill="#6a5348"/><ellipse cx="${129 + i * 170}" cy="170" rx="54" ry="70" fill="#2f4f86"/><circle class="twinkle" cx="${110 + i * 170}" cy="150" r="5" fill="#b9d4ff"/><circle class="twinkle" cx="${148 + i * 170}" cy="180" r="4" fill="#8eb6ff"/><circle class="twinkle" cx="${126 + i * 170}" cy="200" r="4" fill="#d7e8ff"/>`).join("")}
+      ${hero(760, 490, 0.82)}
+      ${sign("けやき坂")}`);
+};
+SCENE_BUILDERS["light-walk"] = SCENE_BUILDERS["xmas-lights"];
+SCENE_BUILDERS["xmas-chicken"] = function () {
+  return stage("xmas-chicken", "#fff1df", "#e7c48a", `
+      ${dressRoof(60, 48, 280, "#c45c4a")}
+      <rect x="84" y="120" width="250" height="190" rx="14" fill="#fff6ea"/>
+      ${dressNoren(120, 132, 90, "#e15b5b")}
+      <rect x="130" y="220" width="120" height="70" rx="10" fill="#e15b5b"/>
+      <rect x="146" y="206" width="88" height="18" rx="6" fill="#c45c4a"/>
+      ${steam(190, 190, 0.1)}
+      ${dressChochin(340, 70, "#ffb15a")}
+      ${person(300, 250, "#f4b7c8", 0.2)}
+      ${hero(640, 490, 0.85)}
+      ${sign("チキン")}`);
+};
+SCENE_BUILDERS.kakurenbo = function () {
+  return stage("kakurenbo", "#efe6d4", "#c4b8a8", `
+      <rect x="0" y="300" width="960" height="80" fill="#cfc3b4"/>
+      ${[0, 1, 2, 3, 4, 5].map((i) => `<ellipse cx="${80 + i * 70}" cy="${330 + (i % 2) * 10}" rx="22" ry="10" fill="#b7aa9c"/>`).join("")}
+      <rect x="70" y="70" width="90" height="240" rx="8" fill="#d7c4b0"/>
+      <rect x="250" y="50" width="90" height="260" rx="8" fill="#cfc0ae"/>
+      ${dressChochin(190, 60, "#ffb15a")}
+      ${kitty(430, 286, 1.35, "#f0a050")}
+      ${hero(680, 490, 0.84)}
+      ${sign("かくれんぼ")}`);
+};
+SCENE_BUILDERS.geta = function () {
+  return stage("geta", "#1e2744", "#e7c48a", `
+      ${dressRoof(40, 70, 180, "#8a5a4a")}
+      ${dressRoof(250, 86, 160, "#c45c4a")}
+      <rect x="0" y="310" width="960" height="70" fill="#c4b8a8"/>
+      ${dressChochin(160, 50, "#e15b5b")}
+      ${dressChochin(300, 42, "#ffb15a")}
+      ${person(360, 280, "#f4b7c8", 0.15)}
+      ${hero(640, 490, 0.85)}
+      ${sign("下駄")}`);
+};
+SCENE_BUILDERS.okami = function () {
+  return stage("okami", "#2a2438", "#e07a4a", `
+      ${dressRoof(70, 50, 280, "#8a5a4a")}
+      <rect x="96" y="120" width="240" height="180" rx="12" fill="#fff6ea"/>
+      ${dressNoren(130, 132, 110, "#3d5a80")}
+      ${dressChochin(360, 70, "#e15b5b")}
+      ${person(300, 250, "#f4b7c8", 0.1)}
+      ${hero(640, 490, 0.85)}
+      ${sign("鳥茶屋")}`);
 };

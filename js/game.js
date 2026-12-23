@@ -26,7 +26,8 @@ const HOURS = {
   senso: [6, 17, "The temple grounds are a daytime visit."],
   kanda: [9, 17, "The shrine on the hill is a daytime stop."],
   gacha: [10, 21, "The capsule machines open at 10."],
-  "river-bench": [17, 23, "The river show waits until evening."]
+  "river-bench": [17, 23, "The river show waits until evening."],
+  geta: [17, 23, "The geta sound belongs to the evening slope."]
 };
 const CAPSULES = [
   { id: "shiba", name: "Shiba squeeze", nameJa: "柴犬", rare: false },
@@ -143,6 +144,7 @@ const state = {
   rally: [],
   moodDate: "",
   datePick: "",
+  clockMode: "real",
     snow: false,
     doorPine: false,
     energy: 3,
@@ -294,6 +296,7 @@ function save() {
     rally: state.rally || [],
     moodDate: state.moodDate || "",
     datePick: state.datePick || "",
+    clockMode: state.clockMode === "game" ? "game" : "real",
     snow: !!state.snow,
     snowHold: state.snowHold == null ? null : !!state.snowHold,
     snowHoldDate: state.snowHoldDate || "",
@@ -474,6 +477,7 @@ function initMap() {
 function wearSvg() {
   const w = state.wear || "";
   if (w === "hat") return `<ellipse cx="40" cy="6" rx="16" ry="5" fill="#f28aaa"/><rect x="28" y="4" width="24" height="5" rx="2" fill="#e07a96"/>`;
+  if (w === "santa") return `<path d="M24 12 L40 -4 L56 12 Z" fill="#e15b5b"/><circle cx="57" cy="12" r="4" fill="#fff"/><rect x="23" y="11" width="34" height="5" rx="2" fill="#fff"/>`;
   if (w === "scarf") return `<path d="M24 46 h32 q2 10 -6 14 h-8 q-2 -4 0 -8z" fill="#e07a4a"/>`;
   if (w === "umbrella") return `<path d="M62 6 q-18 10 -22 20 h44 q-4 -10 -22 -20z" fill="#f4b7c8" stroke="#e07a96"/><line x1="62" y1="26" x2="62" y2="78" stroke="#5c4652" stroke-width="1.4"/>`;
   if (w === "pack") return `<rect x="6" y="48" width="14" height="18" rx="4" fill="#7eb6d4"/>`;
@@ -588,12 +592,25 @@ function startPanCache(e) {
     overlay.id = "pan-cache";
     mapEl.appendChild(overlay);
   }
-  overlay.width = src.width;
-  overlay.height = src.height;
-  overlay.style.width = src.clientWidth + "px";
-  overlay.style.height = src.clientHeight + "px";
-  try { overlay.getContext("2d").drawImage(src, 0, 0); }
-  catch (err) { return; }
+  const padCss = Math.round(Math.max(src.clientWidth, src.clientHeight) * 0.7);
+  const scale = src.clientWidth ? src.width / src.clientWidth : 1;
+  const pad = Math.max(8, Math.round(padCss * scale));
+  overlay.width = src.width + pad * 2;
+  overlay.height = src.height + pad * 2;
+  overlay.style.width = (src.clientWidth + padCss * 2) + "px";
+  overlay.style.height = (src.clientHeight + padCss * 2) + "px";
+  overlay.style.left = (-padCss) + "px";
+  overlay.style.top = (-padCss) + "px";
+  try {
+    const ctx = overlay.getContext("2d");
+    ctx.fillStyle = "#f3eadc";
+    ctx.fillRect(0, 0, overlay.width, overlay.height);
+    ctx.drawImage(src, 0, 0, src.width, 8, pad, 0, src.width, pad);
+    ctx.drawImage(src, 0, src.height - 8, src.width, 8, pad, pad + src.height, src.width, pad);
+    ctx.drawImage(src, 0, 0, 8, src.height, 0, pad, pad, src.height);
+    ctx.drawImage(src, src.width - 8, 0, 8, src.height, pad + src.width, pad, pad, src.height);
+    ctx.drawImage(src, pad, pad);
+  } catch (err) { return; }
   overlay.hidden = false;
   overlay.style.transform = "translate(0px, 0px)";
   src.style.visibility = "hidden";
@@ -1034,6 +1051,7 @@ function applySky() {
   const sky = night ? "night" : evening ? "dusk" : state.hour < 8 ? "dawn" : state.hour < 15 ? "noon" : "gold";
   el.classList.toggle("evening", evening);
   el.classList.toggle("night", night);
+  el.classList.toggle("sky-illume", inWhen({ month: 12, from: 24, to: 25 }) && (evening || night));
   el.classList.toggle("rainy", !!state.rain);
   const snowOn = snowingNow();
   state.snow = snowOn;
@@ -1081,7 +1099,11 @@ function syncLanterns() {
   if (!map) return;
   const on = state.hour >= 17 || state.hour < 6;
   if (!on) return;
-  LANTERN_SPOTS.forEach(([lat, lng]) => {
+  const spots = LANTERN_SPOTS.slice();
+  if (inWhen({ month: 12, from: 24, to: 25 })) {
+    spots.push([35.6835439, 139.7640031], [35.6592435, 139.7306133], [35.68146, 139.76657]);
+  }
+  spots.forEach(([lat, lng]) => {
     const el = document.createElement("div");
     el.className = "lantern-glow";
     lanternMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([lng, lat]).addTo(map));
@@ -2137,10 +2159,31 @@ function renderCard() {
   } else if (m.kind === "karakuri") {
     const wait = karakuriWait();
     const showing = wait <= 0;
+    const mode = state.clockMode === "game" ? "game" : "real";
+    const note = mode === "game"
+      ? "ゲームの時計 " + state.hour + ":00。 The in-game hour show is on."
+      : (showing ? "いま上演中。 The figures are out." : "次の上演まで " + Math.ceil(wait / 60) + " 分。 Next show in " + Math.ceil(wait / 60) + " min.");
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
-      <p id="karakuri-note">${showing ? "いま上演中。 The figures are out." : "次の上演まで " + Math.ceil(wait / 60) + " 分。 Next show in " + Math.ceil(wait / 60) + " min."}</p>
+      <p id="karakuri-note">${note}</p>
+      <div class="row-actions"><button class="btn tiny" type="button" data-clock="real">実時間 Real</button><button class="btn tiny" type="button" data-clock="game">ゲーム Game</button></div>
       <button class="btn primary" data-confirm="1" style="width:100%" ${showing ? "" : "disabled"}>見る Watch</button>
       ${showing ? "" : `<button class="btn" id="karakuri-skip" type="button" style="width:100%;margin-top:8px">先へ Skip ahead</button>`}`;
+  } else if (m.id === "hatsuhinode") {
+    const phase = sunrisePhase();
+    const line = phase === "soon"
+      ? "日の出は 6:50 ごろ。 Coming soon. The bay is still dark."
+      : phase === "rise"
+        ? "いま初日の出。 The rim of the sun is on the water."
+        : "日はもう上がった。 The sun is up, and the bay is still gold.";
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <p id="sunrise-note">${line}</p>
+      <button class="btn primary" data-confirm="1" style="width:100%">${phase === "soon" ? "空を見る Look at the sky" : "見る Watch"}</button>`;
+  } else if (m.kind === "decorate") {
+    cakeStep = 0;
+    controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
+      <div class="cake-board" id="cake-board"><i></i><i></i><i></i></div>
+      <p id="cake-label">苺をのせる Strawberries</p>
+      <button class="btn primary" id="cake-tap" type="button" style="width:100%">苺 Strawberries</button>`;
   } else if (m.kind === "dango") {
     dangoStep = 0;
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
@@ -2464,12 +2507,29 @@ let bakeStep = 0;
 let bakeAt = 0;
 let bakeFrame = 0;
 let dangoStep = 0;
+let cakeStep = 0;
 function karakuriWait() {
+  if (state.clockMode === "game") return 0;
   const now = new Date();
   const into = now.getMinutes() % 30;
   const sec = into * 60 + now.getSeconds();
   if (sec <= 50) return 0;
   return 30 * 60 - sec;
+}
+function tokyoClock() {
+  if (state.sunPick) return state.sunPick;
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+  const hour = Number((parts.find((p) => p.type === "hour") || {}).value || 0);
+  const minute = Number((parts.find((p) => p.type === "minute") || {}).value || 0);
+  return { hour: hour, minute: minute };
+}
+function sunrisePhase() {
+  if (!state.sunPick && state.datePick) return "later";
+  const t = tokyoClock();
+  const mins = t.hour * 60 + t.minute;
+  if (mins < 6 * 60 + 40) return "soon";
+  if (mins <= 7 * 60 + 20) return "rise";
+  return "later";
 }
 function runBakeHeat() {
   const heat = document.getElementById("bake-heat");
@@ -2695,8 +2755,21 @@ function finish(detailLine) {
   if (m.id === "hagoita") giveToy({ id: "hagoita", name: "Battledore", nameJa: hagoPaddle === "cat" ? "猫の羽子板" : hagoPaddle === "fuji" ? "富士の羽子板" : "鶴の羽子板" });
   if (m.id === "osoji") state.doorPine = true;
   if (m.id === "osechi") giveToy({ id: "osechi-box", name: "Osechi box", nameJa: "おせち" });
-  if (m.id === "hatsuhinode") giveToy({ id: "first-sun", name: "First sunrise", nameJa: "初日の出" });
-  if (m.id === "xmas-lights" || m.id === "xmas-patisserie") grantWear("scarf");
+  if (m.id === "hatsuhinode") {
+    const phase = sunrisePhase();
+    giveToy({ id: "first-sun", name: "First sunrise", nameJa: "初日の出" });
+    if (phase === "soon") state.rewardLine = "The bay is still dark. You watched the sky brighten, and the sun came after.";
+    if (phase === "later") state.rewardLine = "The sun was already up. The bay kept a little of the gold.";
+  }
+  if (m.id === "xmas-lights" || m.id === "xmas-patisserie" || m.id === "keyaki") grantWear("scarf");
+  if (m.id === "xmas-chicken") {
+    grantWear("santa");
+    giveToy({ id: "chicken-bucket", name: "Chicken bucket", nameJa: "チキン" });
+  }
+  if (m.id === "light-walk") giveToy({ id: "light-stamp", name: "Light walk stamp", nameJa: "灯りのスタンプ" });
+  if (done("xmas-lights") && done("keyaki") && !(state.toys || []).some((t) => t.id === "light-stamp")) {
+    giveToy({ id: "light-stamp", name: "Light walk stamp", nameJa: "灯りのスタンプ" });
+  }
   if (inWhen({ ranges: [{ month: 12, from: 21, to: 22 }] })) showToast("いちばん長い夜。あったかくして。");
   if (m.id === "oden" || m.id === "taiyaki-oji" || m.id === "amazake") {
     state.emote = "♪";
@@ -2779,7 +2852,9 @@ function bind() {
     const yuzuSoak = e.target.closest("#yuzu-soak");
     const bakeTap = e.target.closest("#bake-tap");
     const dangoTap = e.target.closest("#dango-tap");
+    const cakeTap = e.target.closest("#cake-tap");
     const karakuriSkip = e.target.closest("#karakuri-skip");
+    const clockPick = e.target.closest("[data-clock]");
     const mochiTurn = e.target.closest("#mochi-turn");
     const hopJump = e.target.closest("#hop-jump");
     const pull = e.target.closest("#gacha-pull");
@@ -2846,8 +2921,34 @@ function bind() {
       mochiTurn.outerHTML = `<div class="choices">` + m.choices.map((c) => `<button class="choice" data-choice="${esc(c.id)}"><b>${esc(c.label)}</b><span>${esc(c.sub)}</span></button>`).join("") + `</div>`;
       return;
     }
+    if (clockPick) {
+      state.clockMode = clockPick.dataset.clock === "game" ? "game" : "real";
+      save();
+      renderCard();
+      return;
+    }
     if (karakuriSkip) {
       finish("The doors open on a skipped half hour. The figures bow, then go back in.");
+      return;
+    }
+    if (cakeTap) {
+      cakeStep += 1;
+      const label = document.getElementById("cake-label");
+      const board = document.getElementById("cake-board");
+      if (cakeStep === 1) {
+        if (board) board.classList.add("berry");
+        if (label) label.textContent = "クリーム Cream";
+        cakeTap.textContent = "クリーム Cream";
+      } else if (cakeStep === 2) {
+        if (board) board.classList.add("cream");
+        if (label) label.textContent = "ろうそく Candle";
+        cakeTap.textContent = "ろうそく Candle";
+      } else {
+        if (board) board.classList.add("candle");
+        giveToy({ id: "xmas-cake-box", name: "Decorated shortcake", nameJa: "飾ったケーキ" });
+        grantWear("santa");
+        finish("Strawberries, cream, and one small candle. The box is ready to walk home.");
+      }
       return;
     }
     if (dangoTap) {
@@ -3009,6 +3110,15 @@ function bind() {
       } else renderCard();
     } else if (confirmBtn && !confirmBtn.disabled) {
       const m = missionById(cardPlace.mission);
+      if (m.id === "hatsuhinode") {
+        const phase = sunrisePhase();
+        finish(phase === "soon"
+          ? "The bay is still dark. You watched the sky brighten."
+          : phase === "rise"
+            ? "The first light of the year. Your breath is small and gold."
+            : "The sun was already up. The bay kept a little of the gold.");
+        return;
+      }
       finish(m.reward);
     } else if (cont) closeCard();
   });
@@ -3082,6 +3192,14 @@ function bind() {
   });
   document.getElementById("btn-help").addEventListener("click", () => { renderMiniChars(); document.getElementById("help").hidden = false; });
   document.getElementById("help-close").addEventListener("click", () => { document.getElementById("help").hidden = true; });
+  const clockSwitch = document.getElementById("clock-switch");
+  if (clockSwitch) clockSwitch.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-clock-mode]");
+    if (!b) return;
+    state.clockMode = b.dataset.clockMode === "game" ? "game" : "real";
+    save();
+    showToast(state.clockMode === "game" ? "からくりはゲームの時計。" : "からくりは実時間。");
+  });
   const seasonSwitch = document.getElementById("season-switch");
   if (seasonSwitch) seasonSwitch.addEventListener("click", (e) => {
     const b = e.target.closest("[data-season]");
@@ -3619,6 +3737,7 @@ function bootSelect() {
     state.rally = [];
     state.moodDate = "";
     state.datePick = "";
+    state.clockMode = "real";
     state.snow = false;
     state.doorPine = false;
     state.energy = 3;
@@ -3671,6 +3790,7 @@ function bootSelect() {
       rally: Array.isArray(data.rally) ? data.rally : [],
       moodDate: data.moodDate || "",
       datePick: data.datePick || "",
+      clockMode: data.clockMode === "game" ? "game" : "real",
       snow: !!data.snow,
       snowHold: data.snowHold == null ? null : !!data.snowHold,
       snowHoldDate: data.snowHoldDate || "",

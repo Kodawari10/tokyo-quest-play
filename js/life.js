@@ -293,6 +293,20 @@ const STORIES = [
       { label: "The steam", reply: "The ending matches how you ate the first bun.", flag: "ending-steam", manjuGift: true, yen: 15 },
       { label: "The cat", reply: "The ending is the cat, and the same small gift.", flag: "ending-cat", manjuGift: true, yen: 5 }
     ]}
+  ]},
+  { id: "okami", name: "Okami", nameJa: "おかみ", role: "Doorway", chapters: [
+    { on: "okami", text: "The okami stands in the Torichaya doorway. She asks what brought you up the slope.", choices: [
+      { label: "The stone lanes", reply: "She says the lanes are quieter than the slope.", flag: "lanes", yen: 10 },
+      { label: "The evening sound", reply: "She says geta still find the stones after dark.", flag: "sound", yen: 10 }
+    ]},
+    { on: "kakurenbo", text: "She heard you found the hidden lane.", choices: [
+      { label: "A cat was there", reply: "She says that cat belongs to the lane.", yen: 10 },
+      { label: "The lane was empty", reply: "She says empty is a kind of welcome.", yen: 10 }
+    ]},
+    { on: "geta", text: "The slope has gone quiet. She asks what you will keep.", choices: [
+      { label: "The doorway", reply: "The ending matches the first hello.", flag: "ending-door", okamiGift: true, yen: 15 },
+      { label: "The alley cat", reply: "The ending is the cat, and the same small gift.", flag: "ending-cat", okamiGift: true, yen: 10 }
+    ]}
   ]}
 ];
 const LOCALS = STORIES;
@@ -366,7 +380,8 @@ const WARDROBE = [
   { id: "scarf", nameJa: "マフラー", name: "Scarf", price: 180 },
   { id: "umbrella", nameJa: "傘", name: "Umbrella", price: 220 },
   { id: "pack", nameJa: "リュック", name: "Pack", price: 260 },
-  { id: "hanten", nameJa: "半纏", name: "Hanten", price: 240 }
+  { id: "hanten", nameJa: "半纏", name: "Hanten", price: 240 },
+  { id: "santa", nameJa: "サンタ帽", name: "Santa hat", price: 0 }
 ];
 
 const STICKERS = [
@@ -518,6 +533,12 @@ function applyTale(choiceIndex) {
       ? { id: "lane-cloth", name: "Counter cloth", nameJa: "カウンターの布" }
       : { id: "smell-skewer", name: "Smell-map skewer", nameJa: "においの串" });
   }
+  if (choice.okamiGift) {
+    const door = prog.flags.lastIndexOf("lanes") > prog.flags.lastIndexOf("sound");
+    giveToy(door
+      ? { id: "noren-cord", name: "Noren cord", nameJa: "のれんの紐" }
+      : { id: "geta-charm", name: "Geta charm", nameJa: "下駄の守り" });
+  }
   if (choice.dango) {
     const kusa = prog.flags.lastIndexOf("kusa") > prog.flags.lastIndexOf("mita");
     giveToy(kusa
@@ -567,7 +588,8 @@ const DISHES = {
   "xmas-patisserie": ["苺のケーキ", "Shortcake"],
   dango: ["草だんご", "Kusa dango"],
   omisoka: ["年越しそば", "Toshikoshi soba"],
-  osechi: ["おせち", "Osechi"]
+  osechi: ["おせち", "Osechi"],
+  "xmas-chicken": ["チキン", "Christmas chicken"]
 };
 
 function noteDish(missionId, detail) {

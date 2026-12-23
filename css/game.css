@@ -369,6 +369,14 @@ button { cursor: pointer; }
 #map.sky-longest {
   box-shadow: inset 0 0 90px rgba(20, 28, 64, 0.28);
 }
+#map.sky-illume::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  background:
+    radial-gradient(circle at 22% 34%, rgba(255, 214, 120, 0.34), transparent 20%),
+    radial-gradient(circle at 72% 42%, rgba(120, 170, 255, 0.28), transparent 18%),
+    radial-gradient(circle at 48% 70%, rgba(255, 196, 120, 0.22), transparent 16%);
+  animation: twinkle 2.4s ease-in-out infinite;
+}
 #map.sky-gold::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
   background: rgba(255, 176, 86, 0.12);
@@ -412,6 +420,12 @@ button { cursor: pointer; }
 .dango-board i { width: 28px; height: 28px; border-radius: 50%; background: #d7e8c8; }
 .dango-board.rolled i { background: #7dbe8a; }
 .dango-board.anko i { background: #7dbe8a; box-shadow: inset 0 -8px 0 #6a3a32; }
+.cake-board { display: flex; justify-content: center; gap: 10px; margin: 8px 0; }
+.cake-board i { width: 28px; height: 28px; border-radius: 50%; background: #fff6ea; border: 2px solid #f0d7a0; }
+.cake-board.berry i { background: #e15b5b; }
+.cake-board.cream i { box-shadow: inset 0 -8px 0 #fff; }
+.cake-board.candle i:nth-child(2) { background: #ffe08a; }
+#map.map-panning { background: #f3eadc; }
 #pan-cache {
   position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none;
   transform-origin: 0 0;

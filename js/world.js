@@ -1223,9 +1223,9 @@ const MISSIONS = [
     title: "Patisserie shortcake", titleJa: "洋菓子のケーキ",
     when: { month: 12, from: 24, to: 25 },
     blurb: "A strawberry shortcake from Yoku Moku in Tokyo Midtown Yaesu.",
-    verb: "Buy", verbJa: "買う", kind: "confirm",
-    prompt: "The strawberries sit in a neat row. The box is for walking home.",
-    promptJa: "苺", button: "Take the box", buttonJa: "受け取る",
+    verb: "Decorate", verbJa: "飾る", kind: "decorate",
+    prompt: "Place the strawberries, then the cream, then a little candle.",
+    promptJa: "苺",
     reward: "The cake is cold. Your scarf catches a crumb.",
     tipTitle: "Local tip",
     tip: "Yoku Moku at Tokyo Midtown Yaesu is node/13944294801. Christmas cake here is a boxed shortcake, not a party."
@@ -1251,6 +1251,72 @@ const MISSIONS = [
     prompt: "The lacquer box is small. Tomorrow can wait until the food is ready.",
     promptJa: "おせち", button: "Set the box out", buttonJa: "並べる",
     reward: "The osechi box sits by the window. The year is almost ready."
+  },
+  {
+    id: "keyaki", secret: false, glyph: "leaf", area: "Roppongi", areaJa: "六本木",
+    title: "Keyakizaka blue lights", titleJa: "けやき坂の青い灯り",
+    when: { month: 12, from: 24, to: 25 },
+    blurb: "Keyakizaka at Roppongi Hills, the slope of blue winter lights.",
+    verb: "Walk", verbJa: "歩く", kind: "confirm",
+    prompt: "The trees are blue, and the slope is quiet under them.",
+    promptJa: "けやき坂", button: "Walk the slope", buttonJa: "歩く",
+    reward: "Blue light on the pavement. Your breath shows.",
+    tipTitle: "Local tip",
+    tip: "Roppongi Keyakizaka is node/2628232856. The winter lights are on this slope, not a theme park."
+  },
+  {
+    id: "light-walk", secret: false, glyph: "lantern", area: "Marunouchi", areaJa: "丸の内",
+    title: "Light walk stamp", titleJa: "灯りの散歩",
+    when: { month: 12, from: 24, to: 25 },
+    needs: ["xmas-lights", "keyaki"],
+    blurb: "After the gold trees and the blue slope, the walk gets a stamp.",
+    verb: "Stamp", verbJa: "押す", kind: "confirm",
+    prompt: "Two kinds of light, one evening walk.",
+    promptJa: "灯り", button: "Keep the stamp", buttonJa: "スタンプ",
+    reward: "The light-walk stamp is in the book."
+  },
+  {
+    id: "xmas-chicken", secret: false, east: true, glyph: "bowl", area: "Akihabara", areaJa: "秋葉原",
+    title: "Christmas chicken", titleJa: "クリスマスのチキン",
+    when: { month: 12, from: 24, to: 25 },
+    blurb: "A Christmas chicken bucket from the Akihabara shop.",
+    verb: "Pick up", verbJa: "受け取る", kind: "confirm",
+    prompt: "The box is warm. Someone at home is waiting for it.",
+    promptJa: "チキン", button: "Take the bucket", buttonJa: "受け取る",
+    reward: "The bucket is warm through the paper. A tiny santa hat comes with the walk home.",
+    tipTitle: "Local tip",
+    tip: "The shop is node/1915185148, a real chicken shop by Akihabara. Christmas chicken here is a takeaway bucket, not a restaurant course."
+  },
+  {
+    id: "kakurenbo", secret: true, glyph: "cat", area: "Kagurazaka", areaJa: "神楽坂",
+    title: "Hidden cat alley", titleJa: "かくれんぼ横丁",
+    blurb: "Kakurenbo Yokocho, a short hidden lane off Kagurazaka.",
+    verb: "Look", verbJa: "見る", kind: "confirm",
+    prompt: "The lane is narrow. A cat may be sitting where the stones turn.",
+    promptJa: "かくれんぼ", button: "Look quietly", buttonJa: "そっと",
+    reward: "A cat blinked once and stayed. You left the lane as you found it.",
+    tipTitle: "Local tip",
+    tip: "Kakurenbo Yokocho is way/54937472. It is a real Kagurazaka alley, not a staged cat street."
+  },
+  {
+    id: "geta", secret: false, glyph: "lane", area: "Kagurazaka", areaJa: "神楽坂",
+    title: "Geta evening", titleJa: "下駄の夕方",
+    blurb: "An evening on the Kagurazaka slope, when wooden geta still sound on the stones.",
+    verb: "Listen", verbJa: "聴く", kind: "confirm",
+    prompt: "The slope is for walking slowly. The sound is the street, not a show.",
+    promptJa: "下駄", button: "Listen once", buttonJa: "聴く",
+    reward: "One clack, then the slope goes back to ordinary footsteps."
+  },
+  {
+    id: "okami", secret: false, glyph: "lantern", area: "Kagurazaka", areaJa: "神楽坂",
+    title: "Torichaya doorway", titleJa: "鳥茶屋ののれん",
+    blurb: "Torichaya on Kagurazaka-dori. The okami keeps the doorway.",
+    verb: "Visit", verbJa: "寄る", kind: "confirm",
+    prompt: "The noren is plain. She asks if you came in from the slope.",
+    promptJa: "鳥茶屋", button: "Step to the doorway", buttonJa: "寄る",
+    reward: "She nods. The slope outside is already lighting its lanterns.",
+    tipTitle: "Local tip",
+    tip: "Torichaya is node/1576537098 on Kagurazaka-dori. The okami in this game is a character at that real doorway."
   }
 ];
 
@@ -1376,7 +1442,14 @@ const EXTRA_PLACES = [
   { id: "toji-lanterns", mission: "toji-walk", name: "Solstice lanterns", nameJa: "冬至の提灯", areaJa: "谷中", lat: 35.727657, lng: 139.7669682, osm: "node/8691137817", radius: 40 },
   { id: "sumida-bench", mission: "river-bench", name: "Sumida bank bench", nameJa: "隅田のベンチ", areaJa: "隅田", lat: 35.7146, lng: 139.8025, osm: "way/1238042192", radius: 48 },
   { id: "asahi-yu", mission: "alley-sento", name: "Asahi-yu", nameJa: "朝日湯", areaJa: "谷中", lat: 35.7244, lng: 139.76449, osm: "node/5387240861", radius: 40 },
-  { id: "suwa", mission: "suwa-cats", name: "Suwa Shrine", nameJa: "諏訪神社", areaJa: "谷中", lat: 35.73058, lng: 139.76697, osm: "way/698623646", radius: 42 }
+  { id: "suwa", mission: "suwa-cats", name: "Suwa Shrine", nameJa: "諏訪神社", areaJa: "谷中", lat: 35.73058, lng: 139.76697, osm: "way/698623646", radius: 42 },
+  { id: "naka-dori", mission: "xmas-lights", name: "Marunouchi Naka-dori", nameJa: "丸の内仲通り", areaJa: "丸の内", lat: 35.6835439, lng: 139.7640031, osm: "way/145405913", radius: 48 },
+  { id: "keyakizaka", mission: "keyaki", name: "Roppongi Keyakizaka", nameJa: "六本木けやき坂", areaJa: "六本木", lat: 35.6592435, lng: 139.7306133, osm: "node/2628232856", radius: 42 },
+  { id: "light-walk-stamp", mission: "light-walk", name: "Light walk", nameJa: "灯りの散歩", areaJa: "丸の内", lat: 35.6835439, lng: 139.7640031, osm: "way/145405913", radius: 48 },
+  { id: "kfc-akihabara", mission: "xmas-chicken", name: "Akihabara chicken", nameJa: "秋葉原のチキン", areaJa: "秋葉原", lat: 35.698597, lng: 139.770627, osm: "node/1915185148", radius: 28 },
+  { id: "kakurenbo-lane", mission: "kakurenbo", name: "Kakurenbo Yokocho", nameJa: "かくれんぼ横丁", areaJa: "神楽坂", lat: 35.7019482, lng: 139.7408736, osm: "way/54937472", radius: 28 },
+  { id: "kagura-slope", mission: "geta", name: "Kagurazaka-dori", nameJa: "神楽坂通り", areaJa: "神楽坂", lat: 35.7010229, lng: 139.7411765, osm: "way/27740520", radius: 40 },
+  { id: "torichaya", mission: "okami", name: "Torichaya", nameJa: "鳥茶屋", areaJa: "神楽坂", lat: 35.7016717, lng: 139.7397085, osm: "node/1576537098", radius: 28 }
 ];
 
 const PLACES = STATIONS.map((s) => ({
