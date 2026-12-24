@@ -1317,6 +1317,71 @@ const MISSIONS = [
     reward: "She nods. The slope outside is already lighting its lanterns.",
     tipTitle: "Local tip",
     tip: "Torichaya is node/1576537098 on Kagurazaka-dori. The okami in this game is a character at that real doorway."
+  },
+  {
+    id: "konbini-chicken", secret: false, glyph: "bowl", area: "Shibuya", areaJa: "渋谷",
+    title: "Konbini chicken bucket", titleJa: "コンビニのチキン",
+    when: { month: 12, from: 24, to: 24 },
+    blurb: "A Christmas chicken bucket from the Dogenzaka convenience store.",
+    verb: "Pick up", verbJa: "受け取る", kind: "confirm",
+    prompt: "The bucket is by the hot case. It is for walking home, not for eating on the curb.",
+    promptJa: "チキン", button: "Take the bucket", buttonJa: "受け取る",
+    reward: "The paper is warm. Christmas Eve smells like the walk home.",
+    tipTitle: "Local tip",
+    tip: "This pickup is the 7-Eleven on Dogenzaka, node/3745365123. The bucket is a convenience-store Christmas habit, not a branded restaurant order."
+  },
+  {
+    id: "cake-deliver", secret: false, east: true, glyph: "bowl", area: "Ningyocho", areaJa: "人形町",
+    title: "Cake for Fuku", titleJa: "ふくばあへのケーキ",
+    when: { month: 12, from: 24, to: 25 },
+    needs: ["xmas-patisserie"],
+    blurb: "Carry the shortcake to Kawase. Fuku is waiting at the toy counter.",
+    verb: "Deliver", verbJa: "届ける", kind: "confirm",
+    prompt: "The box stayed level. She opens the door before you knock.",
+    promptJa: "ケーキ", button: "Hand over the box", buttonJa: "渡す",
+    reward: "Fuku thanks you with both hands. One strawberry is saved for the shop cat.",
+    tipTitle: "Local tip",
+    tip: "Kawase is node/6165039740. This delivery ends at that real shop counter, not at a private apartment."
+  },
+  {
+    id: "daikoku-yu", secret: true, glyph: "bath", area: "Nakameguro", areaJa: "中目黒",
+    title: "Alley bath Daikoku-yu", titleJa: "大黒湯",
+    blurb: "Daikoku-yu, a neighborhood bath off the Nakameguro lanes.",
+    verb: "Bathe", verbJa: "入る", kind: "confirm",
+    prompt: "The noren is up. Inside, a painted Fuji, then yuzu in the water.",
+    promptJa: "大黒湯", button: "Step in", buttonJa: "入る",
+    reward: "Yuzu, warm tiles, and a coffee milk for the walk out.",
+    tipTitle: "Local tip",
+    tip: "Daikoku-yu is node/6464748991 in Kami-Meguro. It is a real neighborhood bath."
+  },
+  {
+    id: "mitten-1", secret: false, season: "fuyu", glyph: "lane", area: "Kagurazaka", areaJa: "神楽坂",
+    title: "A lost mitten", titleJa: "落としたミトン",
+    blurb: "A red mitten on Kagurazaka-dori. Someone is looking for the pair.",
+    verb: "Pick up", verbJa: "拾う", kind: "confirm",
+    prompt: "The mitten is damp. The other one is not here.",
+    promptJa: "ミトン", button: "Keep it safe", buttonJa: "持つ",
+    reward: "One mitten. The trail continues up the slope."
+  },
+  {
+    id: "mitten-2", secret: false, season: "fuyu", glyph: "lane", area: "Kagurazaka", areaJa: "神楽坂",
+    title: "The second mitten", titleJa: "ふたつめのミトン",
+    needs: ["mitten-1"],
+    blurb: "The pair turns up in Kakurenbo Yokocho.",
+    verb: "Pick up", verbJa: "拾う", kind: "confirm",
+    prompt: "The second mitten sits by the stones.",
+    promptJa: "ミトン", button: "Pick it up", buttonJa: "拾う",
+    reward: "Both mittens. Someone nearby is still looking."
+  },
+  {
+    id: "mitten-3", secret: false, season: "fuyu", glyph: "lane", area: "Kagurazaka", areaJa: "神楽坂",
+    title: "Return the mittens", titleJa: "ミトンを返す",
+    needs: ["mitten-2"],
+    blurb: "Mino is waiting by Torichaya, hands in her sleeves.",
+    verb: "Return", verbJa: "返す", kind: "confirm",
+    prompt: "She asks where the mittens were.",
+    promptJa: "ミトン", button: "Give them back", buttonJa: "返す",
+    reward: "Mino pulls the mittens on. The slope feels less cold."
   }
 ];
 
@@ -1449,7 +1514,13 @@ const EXTRA_PLACES = [
   { id: "kfc-akihabara", mission: "xmas-chicken", name: "Akihabara chicken", nameJa: "秋葉原のチキン", areaJa: "秋葉原", lat: 35.698597, lng: 139.770627, osm: "node/1915185148", radius: 28 },
   { id: "kakurenbo-lane", mission: "kakurenbo", name: "Kakurenbo Yokocho", nameJa: "かくれんぼ横丁", areaJa: "神楽坂", lat: 35.7019482, lng: 139.7408736, osm: "way/54937472", radius: 28 },
   { id: "kagura-slope", mission: "geta", name: "Kagurazaka-dori", nameJa: "神楽坂通り", areaJa: "神楽坂", lat: 35.7010229, lng: 139.7411765, osm: "way/27740520", radius: 40 },
-  { id: "torichaya", mission: "okami", name: "Torichaya", nameJa: "鳥茶屋", areaJa: "神楽坂", lat: 35.7016717, lng: 139.7397085, osm: "node/1576537098", radius: 28 }
+  { id: "torichaya", mission: "okami", name: "Torichaya", nameJa: "鳥茶屋", areaJa: "神楽坂", lat: 35.7016717, lng: 139.7397085, osm: "node/1576537098", radius: 28 },
+  { id: "konbini-chicken-stop", mission: "konbini-chicken", name: "7-Eleven chicken", nameJa: "セブンのチキン", areaJa: "道玄坂", lat: 35.6583169, lng: 139.6998049, osm: "node/3745365123", radius: 34 },
+  { id: "cake-for-fuku", mission: "cake-deliver", name: "Kawase cake", nameJa: "川瀬のケーキ", areaJa: "人形町", lat: 35.68936, lng: 139.77947, osm: "node/6165039740", radius: 28 },
+  { id: "daikoku", mission: "daikoku-yu", name: "Daikoku-yu", nameJa: "大黒湯", areaJa: "上目黒", lat: 35.6417361, lng: 139.6897017, osm: "node/6464748991", radius: 32 },
+  { id: "mitten-slope", mission: "mitten-1", name: "Mitten on the slope", nameJa: "坂のミトン", areaJa: "神楽坂", lat: 35.7010229, lng: 139.7411765, osm: "way/27740520", radius: 36 },
+  { id: "mitten-lane", mission: "mitten-2", name: "Mitten in the lane", nameJa: "路地のミトン", areaJa: "神楽坂", lat: 35.7019482, lng: 139.7408736, osm: "way/54937472", radius: 28 },
+  { id: "mitten-door", mission: "mitten-3", name: "Mino's mittens", nameJa: "みののミトン", areaJa: "神楽坂", lat: 35.7016717, lng: 139.7397085, osm: "node/1576537098", radius: 28 }
 ];
 
 const PLACES = STATIONS.map((s) => ({

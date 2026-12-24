@@ -304,6 +304,16 @@ button { cursor: pointer; }
 }
 .snowflake { display: none; position: absolute; top: -8px; width: 7px; height: 7px; border-radius: 50%; background: #f4f8ff; box-shadow: 0 0 4px #fff; opacity: 0.9; animation: rain-fall 9s linear infinite; }
 #map.snowing ~ .atmosphere .snowflake, #map.snowing .snowflake { display: block; }
+#map.eve-flurry ~ .atmosphere .snowflake { display: block; opacity: 0.7; animation-duration: 11s; }
+.naka-tree {
+  width: 28px; height: 52px; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 28%, #ffe7ae 0 5px, transparent 6px),
+    linear-gradient(#f0c36a, #c4a35a);
+  clip-path: polygon(50% 0, 100% 62%, 68% 62%, 68% 100%, 32% 100%, 32% 62%, 0 62%);
+  filter: drop-shadow(0 0 6px rgba(255, 214, 120, .95));
+  animation: twinkle 2.2s ease-in-out infinite;
+}
 .pin-cat svg { width: 14px; height: 14px; }
 .pedestrian svg { width: 22px; height: 28px; display: block; animation: step-l 0.45s ease-in-out infinite; }
 .pedestrian[data-gait="granny"] svg { animation-duration: 0.72s; }
@@ -772,7 +782,19 @@ button { cursor: pointer; }
 .card .sub { margin: 0 0 10px; color: var(--ink-soft); }
 .x {
   position: absolute; top: 10px; right: 10px;
-  width: 32px; height: 32px; border-radius: 50%; border: 0; background: white;
+  width: 44px; height: 44px; border-radius: 50%; border: 0; background: white;
+}
+.card-fold {
+  display: none; width: calc(100% - 52px); min-height: 44px; margin: 0 0 8px;
+  border: 0; border-radius: 999px; background: #fff; color: #5c4652;
+}
+@media (max-width: 700px) {
+  .card-fold { display: block; }
+  .scene.card-compact .card-body-extra,
+  .scene.card-compact .card .sub,
+  .scene.card-compact .tip { display: none; }
+  .scene.card-compact .card { max-height: 46dvh; overflow: auto; }
+  .scene .card .btn.primary { position: sticky; bottom: 0; }
 }
 .choices { display: grid; gap: 8px; }
 .choice {

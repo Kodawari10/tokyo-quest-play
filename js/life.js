@@ -307,6 +307,20 @@ const STORIES = [
       { label: "The doorway", reply: "The ending matches the first hello.", flag: "ending-door", okamiGift: true, yen: 15 },
       { label: "The alley cat", reply: "The ending is the cat, and the same small gift.", flag: "ending-cat", okamiGift: true, yen: 10 }
     ]}
+  ]},
+  { id: "mino", name: "Mino", nameJa: "みの", role: "Mittens", chapters: [
+    { on: "mitten-1", text: "Mino is looking at the slope. She asks if you found a red mitten.", choices: [
+      { label: "I have one", reply: "She says the pair likes to wander.", flag: "one", yen: 10 },
+      { label: "I only saw the damp stones", reply: "She says the stones hide small things.", flag: "stones", yen: 10 }
+    ]},
+    { on: "mitten-2", text: "The lane is quiet. She asks where the second mitten was.", choices: [
+      { label: "By the cat", reply: "She says that cat keeps lost things.", yen: 10 },
+      { label: "On the stones", reply: "She says stones are honest.", yen: 10 }
+    ]},
+    { on: "mitten-3", text: "Both mittens are back. She asks what you will remember.", choices: [
+      { label: "Her cold hands", reply: "The ending matches the first hello.", flag: "ending-hands", minoGift: true, yen: 15 },
+      { label: "The quiet lane", reply: "The ending is the lane, and the same small gift.", flag: "ending-lane", minoGift: true, yen: 10 }
+    ]}
   ]}
 ];
 const LOCALS = STORIES;
@@ -533,6 +547,12 @@ function applyTale(choiceIndex) {
       ? { id: "lane-cloth", name: "Counter cloth", nameJa: "カウンターの布" }
       : { id: "smell-skewer", name: "Smell-map skewer", nameJa: "においの串" });
   }
+  if (choice.minoGift) {
+    const hands = prog.flags.lastIndexOf("one") > prog.flags.lastIndexOf("stones");
+    giveToy(hands
+      ? { id: "red-mitten", name: "Spare mitten", nameJa: "予備のミトン" }
+      : { id: "lane-thread", name: "Lane thread", nameJa: "路地の糸" });
+  }
   if (choice.okamiGift) {
     const door = prog.flags.lastIndexOf("lanes") > prog.flags.lastIndexOf("sound");
     giveToy(door
@@ -589,7 +609,9 @@ const DISHES = {
   dango: ["草だんご", "Kusa dango"],
   omisoka: ["年越しそば", "Toshikoshi soba"],
   osechi: ["おせち", "Osechi"],
-  "xmas-chicken": ["チキン", "Christmas chicken"]
+  "xmas-chicken": ["チキン", "Christmas chicken"],
+  "konbini-chicken": ["チキン", "Konbini chicken"],
+  "daikoku-yu": ["コーヒー牛乳", "Coffee milk"]
 };
 
 function noteDish(missionId, detail) {

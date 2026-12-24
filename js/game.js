@@ -225,7 +225,7 @@ function maybeWeather() {
   const now = performance.now();
   if (now - snowAt < 1000) return;
   snowAt = now;
-  const on = snowingNow();
+  const on = snowingNow() || inWhen({ month: 12, from: 24, to: 24 });
   if (!!state.snow === on) return;
   state.snow = on;
   applySky();
@@ -427,6 +427,8 @@ function initMap() {
   });
   map.on("moveend", () => {
     endPanCache();
+    if (state.userPanned) rememberPanShot();
+    syncNakaTrees();
     setMapPanning(false);
     document.getElementById("game").classList.remove("map-panning");
   });
@@ -581,6 +583,48 @@ function setMapPanning(on) {
 }
 let panCacheOn = false;
 let panCachePoint = null;
+let panShot = null;
+let panPad = 0;
+let panBuilding = false;
+function rememberPanShot() {
+  if (window.innerWidth >= 520 || !map || panCacheOn || panBuilding) return;
+  panBuilding = true;
+  const src = map.getCanvas();
+  if (!src || src.width < 8) return;
+  const mapEl = document.getElementById("map");
+  const w = mapEl.clientWidth;
+  const h = mapEl.clientHeight;
+  if (w > window.innerWidth + 4 || h > window.innerHeight + 4) { panBuilding = false; return; }
+  const pad = 96;
+  const center = map.getCenter();
+  const zoom = map.getZoom();
+  mapEl.style.width = (w + pad * 2) + "px";
+  mapEl.style.height = (h + pad * 2) + "px";
+  mapEl.style.marginLeft = (-pad) + "px";
+  mapEl.style.marginTop = (-pad) + "px";
+  map.resize();
+  map.jumpTo({ center: center, zoom: zoom });
+  let settled = false;
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    const wide = map.getCanvas();
+    if (!panShot) panShot = document.createElement("canvas");
+    panShot.width = wide.width;
+    panShot.height = wide.height;
+    try { panShot.getContext("2d").drawImage(wide, 0, 0); panPad = pad; }
+    catch (err) { panShot = null; panPad = 0; }
+    mapEl.style.width = "";
+    mapEl.style.height = "";
+    mapEl.style.marginLeft = "";
+    mapEl.style.marginTop = "";
+    map.resize();
+    map.jumpTo({ center: center, zoom: zoom });
+    panBuilding = false;
+  };
+  map.once("idle", finish);
+  setTimeout(finish, 700);
+}
 function startPanCache(e) {
   if (window.innerWidth >= 520 || !map) return;
   const src = map.getCanvas();
@@ -592,24 +636,18 @@ function startPanCache(e) {
     overlay.id = "pan-cache";
     mapEl.appendChild(overlay);
   }
-  const padCss = Math.round(Math.max(src.clientWidth, src.clientHeight) * 0.7);
+  const pad = panShot && panPad ? panPad : 0;
   const scale = src.clientWidth ? src.width / src.clientWidth : 1;
-  const pad = Math.max(8, Math.round(padCss * scale));
-  overlay.width = src.width + pad * 2;
-  overlay.height = src.height + pad * 2;
-  overlay.style.width = (src.clientWidth + padCss * 2) + "px";
-  overlay.style.height = (src.clientHeight + padCss * 2) + "px";
-  overlay.style.left = (-padCss) + "px";
-  overlay.style.top = (-padCss) + "px";
+  overlay.width = panShot ? panShot.width : src.width;
+  overlay.height = panShot ? panShot.height : src.height;
+  overlay.style.width = (src.clientWidth + pad * 2) + "px";
+  overlay.style.height = (src.clientHeight + pad * 2) + "px";
+  overlay.style.left = (-pad) + "px";
+  overlay.style.top = (-pad) + "px";
   try {
     const ctx = overlay.getContext("2d");
-    ctx.fillStyle = "#f3eadc";
-    ctx.fillRect(0, 0, overlay.width, overlay.height);
-    ctx.drawImage(src, 0, 0, src.width, 8, pad, 0, src.width, pad);
-    ctx.drawImage(src, 0, src.height - 8, src.width, 8, pad, pad + src.height, src.width, pad);
-    ctx.drawImage(src, 0, 0, 8, src.height, 0, pad, pad, src.height);
-    ctx.drawImage(src, src.width - 8, 0, 8, src.height, pad + src.width, pad, pad, src.height);
-    ctx.drawImage(src, pad, pad);
+    if (panShot) ctx.drawImage(panShot, 0, 0);
+    else ctx.drawImage(src, 0, 0);
   } catch (err) { return; }
   overlay.hidden = false;
   overlay.style.transform = "translate(0px, 0px)";
@@ -1052,8 +1090,9 @@ function applySky() {
   el.classList.toggle("evening", evening);
   el.classList.toggle("night", night);
   el.classList.toggle("sky-illume", inWhen({ month: 12, from: 24, to: 25 }) && (evening || night));
+  el.classList.toggle("eve-flurry", inWhen({ month: 12, from: 24, to: 24 }));
   el.classList.toggle("rainy", !!state.rain);
-  const snowOn = snowingNow();
+  const snowOn = snowingNow() || inWhen({ month: 12, from: 24, to: 24 });
   state.snow = snowOn;
   el.classList.toggle("snowing", snowOn);
   if (map && map.getLayer("roof-snow")) map.setPaintProperty("roof-snow", "fill-opacity", snowOn ? 0.72 : 0);
@@ -1082,6 +1121,7 @@ function applySky() {
     if (map && map.getLayer(id)) map.setPaintProperty(id, "fill-opacity", wash[id]);
   });
   syncLanterns();
+  syncNakaTrees();
   syncLandmarks();
 }
 function skyWash() {
@@ -1092,6 +1132,26 @@ function skyWash() {
     dusk: map.getPaintProperty("dusk-wash", "fill-opacity"),
     night: map.getPaintProperty("night-wash", "fill-opacity")
   };
+}
+const NAKA_LINE = [
+  [35.684956, 139.764466], [35.684200, 139.764220], [35.683544, 139.764003],
+  [35.682900, 139.763790], [35.682281, 139.763591], [35.682132, 139.763541]
+];
+let nakaMarkers = [];
+function syncNakaTrees() {
+  nakaMarkers.forEach((mk) => mk.remove());
+  nakaMarkers = [];
+  if (!map) return;
+  if (!inWhen({ month: 12, from: 24, to: 25 })) return;
+  if (!(state.hour >= 17 || state.hour < 6)) return;
+  const bounds = map.getBounds();
+  NAKA_LINE.forEach(([lat, lng], i) => {
+    if (!bounds.contains([lng, lat])) return;
+    const el = document.createElement("div");
+    el.className = "naka-tree";
+    el.style.animationDelay = (i * 0.18) + "s";
+    nakaMarkers.push(new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([lng, lat]).addTo(map));
+  });
 }
 function syncLanterns() {
   lanternMarkers.forEach((mk) => mk.remove());
@@ -1934,6 +1994,7 @@ function showScene(mission) {
   catch (err) { art.innerHTML = ""; }
   const scene = document.getElementById("scene");
   scene.classList.remove("go");
+  scene.classList.toggle("card-compact", window.innerWidth < 520);
   scene.hidden = false;
 }
 function openCard(place) {
@@ -2762,10 +2823,16 @@ function finish(detailLine) {
     if (phase === "later") state.rewardLine = "The sun was already up. The bay kept a little of the gold.";
   }
   if (m.id === "xmas-lights" || m.id === "xmas-patisserie" || m.id === "keyaki") grantWear("scarf");
-  if (m.id === "xmas-chicken") {
+  if (m.id === "xmas-chicken" || m.id === "konbini-chicken") {
     grantWear("santa");
     giveToy({ id: "chicken-bucket", name: "Chicken bucket", nameJa: "チキン" });
   }
+  if (m.id === "daikoku-yu") {
+    state.energy = 3;
+    giveToy({ id: "coffee-milk", name: "Coffee milk", nameJa: "コーヒー牛乳" });
+    state.emote = "🥛";
+  }
+  if (m.id === "cake-deliver") giveToy({ id: "fuku-thanks", name: "Fuku's thanks", nameJa: "ふくのありがとう" });
   if (m.id === "light-walk") giveToy({ id: "light-stamp", name: "Light walk stamp", nameJa: "灯りのスタンプ" });
   if (done("xmas-lights") && done("keyaki") && !(state.toys || []).some((t) => t.id === "light-stamp")) {
     giveToy({ id: "light-stamp", name: "Light walk stamp", nameJa: "灯りのスタンプ" });
@@ -2830,6 +2897,12 @@ function bind() {
     if (p) openCard(p);
   });
   document.getElementById("card-x").addEventListener("click", closeCard);
+  const cardFold = document.getElementById("card-fold");
+  if (cardFold) cardFold.addEventListener("click", () => {
+    const scene = document.getElementById("scene");
+    const compact = scene.classList.toggle("card-compact");
+    cardFold.textContent = compact ? "カードを開く Open the card" : "絵を見る Show the picture";
+  });
   document.getElementById("card-body").addEventListener("click", (e) => {
     const choice = e.target.closest("[data-choice]");
     const confirmBtn = e.target.closest("[data-confirm]");
