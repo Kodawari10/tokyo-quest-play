@@ -8,6 +8,8 @@ const EARN = {
   senso: 220, gacha: 40, nakamise: 160, hoppy: 180, ameyoko: 160, kanda: 200, yoko: 180
 };
 const HOURS = {
+  "shrine-cat": [17, 19, "The shrine cat comes out at dusk."],
+  "naka-stroll": [17, 23, "The avenue lights wait until evening."],
   lion: [11, 22, "The kissaten is dark. Records start at 11."],
   ramen: [11, 22, "The noren is still down. Ramen starts at 11."],
   sento: [12, 22, "The bath opens at noon."],
@@ -427,7 +429,7 @@ function initMap() {
   });
   map.on("moveend", () => {
     endPanCache();
-    if (state.userPanned) rememberPanShot();
+    if (state.userPanned) setTimeout(rememberPanShot, 480);
     syncNakaTrees();
     setMapPanning(false);
     document.getElementById("game").classList.remove("map-panning");
@@ -590,7 +592,7 @@ function rememberPanShot() {
   if (window.innerWidth >= 520 || !map || panCacheOn || panBuilding) return;
   panBuilding = true;
   const src = map.getCanvas();
-  if (!src || src.width < 8) return;
+  if (!src || src.width < 8) { panBuilding = false; return; }
   const mapEl = document.getElementById("map");
   const w = mapEl.clientWidth;
   const h = mapEl.clientHeight;
@@ -598,32 +600,37 @@ function rememberPanShot() {
   const pad = 96;
   const center = map.getCenter();
   const zoom = map.getZoom();
-  mapEl.style.width = (w + pad * 2) + "px";
-  mapEl.style.height = (h + pad * 2) + "px";
-  mapEl.style.marginLeft = (-pad) + "px";
-  mapEl.style.marginTop = (-pad) + "px";
-  map.resize();
-  map.jumpTo({ center: center, zoom: zoom });
-  let settled = false;
-  const finish = () => {
-    if (settled) return;
-    settled = true;
-    const wide = map.getCanvas();
-    if (!panShot) panShot = document.createElement("canvas");
-    panShot.width = wide.width;
-    panShot.height = wide.height;
-    try { panShot.getContext("2d").drawImage(wide, 0, 0); panPad = pad; }
-    catch (err) { panShot = null; panPad = 0; }
-    mapEl.style.width = "";
-    mapEl.style.height = "";
-    mapEl.style.marginLeft = "";
-    mapEl.style.marginTop = "";
-    map.resize();
-    map.jumpTo({ center: center, zoom: zoom });
-    panBuilding = false;
+  const later = (fn) => {
+    if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 400 });
+    else setTimeout(fn, 32);
   };
-  map.once("idle", finish);
-  setTimeout(finish, 700);
+  later(() => {
+    requestAnimationFrame(() => {
+      mapEl.style.width = (w + pad * 2) + "px";
+      mapEl.style.height = (h + pad * 2) + "px";
+      mapEl.style.marginLeft = (-pad) + "px";
+      mapEl.style.marginTop = (-pad) + "px";
+      map.resize();
+      map.jumpTo({ center: center, zoom: zoom });
+      requestAnimationFrame(() => {
+        const wide = map.getCanvas();
+        if (!panShot) panShot = document.createElement("canvas");
+        panShot.width = wide.width;
+        panShot.height = wide.height;
+        try { panShot.getContext("2d").drawImage(wide, 0, 0); panPad = pad; }
+        catch (err) { panShot = null; panPad = 0; }
+        requestAnimationFrame(() => {
+          mapEl.style.width = "";
+          mapEl.style.height = "";
+          mapEl.style.marginLeft = "";
+          mapEl.style.marginTop = "";
+          map.resize();
+          map.jumpTo({ center: center, zoom: zoom });
+          panBuilding = false;
+        });
+      });
+    });
+  });
 }
 function startPanCache(e) {
   if (window.innerWidth >= 520 || !map) return;
@@ -1149,6 +1156,7 @@ function syncNakaTrees() {
     if (!bounds.contains([lng, lat])) return;
     const el = document.createElement("div");
     el.className = "naka-tree";
+    el.innerHTML = `<svg viewBox="0 0 36 64" aria-hidden="true"><rect x="15" y="40" width="6" height="22" rx="2" fill="#8a5a4a"/><ellipse cx="18" cy="28" rx="14" ry="20" fill="#3f6a48"/><ellipse cx="18" cy="22" rx="10" ry="14" fill="#4f8458"/><circle cx="12" cy="24" r="2.2" fill="#ffe7ae"/><circle cx="22" cy="30" r="2" fill="#f0c36a"/><circle cx="18" cy="18" r="1.8" fill="#fff6d0"/><circle cx="14" cy="34" r="1.6" fill="#ffe7ae"/></svg>`;
     el.style.animationDelay = (i * 0.18) + "s";
     nakaMarkers.push(new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([lng, lat]).addTo(map));
   });
@@ -2829,8 +2837,21 @@ function finish(detailLine) {
   }
   if (m.id === "daikoku-yu") {
     state.energy = 3;
-    giveToy({ id: "coffee-milk", name: "Coffee milk", nameJa: "コーヒー牛乳" });
+    giveToy({ id: "fruit-milk", name: "Fruit milk", nameJa: "フルーツ牛乳" });
     state.emote = "🥛";
+  }
+  if (m.id === "xmas-morning") {
+    giveToy({ id: "xmas-bell", name: "Tiny bell", nameJa: "小さな鈴" });
+    state.emote = "ふぁ";
+  }
+  if (m.id === "shrine-cat") {
+    if (!state.charms) state.charms = [];
+    if (!state.charms.includes("kenko")) state.charms.push("kenko");
+    giveToy({ id: "cat-omamori", name: "Cat omamori", nameJa: "猫のお守り" });
+  }
+  if (m.id === "vintage") {
+    const hat = state.vintagePick === "hat";
+    grantWear(hat ? "hat" : "scarf");
   }
   if (m.id === "cake-deliver") giveToy({ id: "fuku-thanks", name: "Fuku's thanks", nameJa: "ふくのありがとう" });
   if (m.id === "light-walk") giveToy({ id: "light-stamp", name: "Light walk stamp", nameJa: "灯りのスタンプ" });
@@ -3106,6 +3127,7 @@ function bind() {
         line += " The sign matches. +¥40.";
       }
       if (m.id === "mochi") state.mochiFlavor = c.id;
+      if (m.id === "vintage") state.vintagePick = c.id;
       if (m.id === "present") {
         state.emote = "♪";
         giveToy(c.id === "mikan"
@@ -3383,6 +3405,11 @@ function bind() {
   document.getElementById("btn-book").addEventListener("click", () => renderBook());
   document.getElementById("btn-home").addEventListener("click", () => renderHome());
   document.getElementById("festival-close").addEventListener("click", () => { document.getElementById("festival").hidden = true; });
+  document.getElementById("home").addEventListener("click", (e) => {
+    if (!e.target.closest("#album-hanabi")) return;
+    document.getElementById("home").hidden = true;
+    startHanabi();
+  });
   document.getElementById("home-close").addEventListener("click", () => { document.getElementById("home").hidden = true; });
   document.getElementById("room-shelf").addEventListener("click", (e) => {
     const cloth = e.target.closest("[data-wear]");

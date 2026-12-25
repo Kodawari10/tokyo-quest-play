@@ -444,10 +444,14 @@ function renderHome() {
   const kagami = (state.toys || []).some((t) => t.id === "kagami-mochi") ? `<div class="kagami" aria-hidden="true"></div>` : "";
   const osechiOn = typeof inWhen === "function" && inWhen({ ranges: [{ month: 12, from: 28, to: 31 }, { month: 1, from: 1, to: 3 }] });
   const osechi = osechiOn || (state.toys || []).some((t) => t.id === "osechi-box") ? `<div class="osechi" aria-hidden="true"></div>` : "";
+  const xmasMorning = typeof inWhen === "function" && inWhen({ month: 12, from: 25, to: 25 });
+  const present = xmasMorning ? `<div class="xmas-present" aria-hidden="true"></div>` : "";
+  if (xmasMorning && state.hour < 11) blurb.textContent = "Christmas morning. A tiny present waits, and the companion is still yawning.";
   view.innerHTML = `<div class="room">
       <div class="room-window"></div>
       ${kagami}
       ${osechi}
+      ${present}
       <div class="room-shelf-art">${placed}</div>
       <div class="photo-frame">${drafts}</div>
     </div>`;
@@ -462,7 +466,8 @@ function renderHome() {
     return `<button class="toy${on}" type="button" data-decor="${item.id}"><b>${item.nameJa}</b><small>${on ? "on the shelf" : "put away"}</small></button>`;
   }).join("") || "<p>Finish a quest or turn a capsule first.</p>";
   stickers.innerHTML = STICKERS.map((s) => `<button class="btn tiny" type="button" data-sticker="${s.id}">${s.label}</button>`).join("");
-  album.innerHTML = (state.photos || []).map((p, n) => `<div class="album-shot">${p.shot ? `<img alt="Kept scene" src="${p.shot}"/>` : ""}<b>写真 ${n + 1}</b><span>${(p.stickers || []).map((s) => (STICKERS.find((x) => x.id === s.id) || {}).label || "").join(" ")}</span></div>`).join("");
+  const replay = typeof done === "function" && done("fireworks") ? `<button class="btn" id="album-hanabi" type="button">花火をもう一度 Replay the river show</button>` : "";
+  album.innerHTML = replay + (state.photos || []).map((p, n) => `<div class="album-shot">${p.shot ? `<img alt="Kept scene" src="${p.shot}"/>` : ""}<b>写真 ${n + 1}</b><span>${(p.stickers || []).map((s) => (STICKERS.find((x) => x.id === s.id) || {}).label || "").join(" ")}</span></div>`).join("");
   document.getElementById("home").hidden = false;
 }
 

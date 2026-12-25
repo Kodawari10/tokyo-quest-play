@@ -306,14 +306,11 @@ button { cursor: pointer; }
 #map.snowing ~ .atmosphere .snowflake, #map.snowing .snowflake { display: block; }
 #map.eve-flurry ~ .atmosphere .snowflake { display: block; opacity: 0.7; animation-duration: 11s; }
 .naka-tree {
-  width: 28px; height: 52px; pointer-events: none;
-  background:
-    radial-gradient(circle at 50% 28%, #ffe7ae 0 5px, transparent 6px),
-    linear-gradient(#f0c36a, #c4a35a);
-  clip-path: polygon(50% 0, 100% 62%, 68% 62%, 68% 100%, 32% 100%, 32% 62%, 0 62%);
-  filter: drop-shadow(0 0 6px rgba(255, 214, 120, .95));
+  width: 36px; height: 64px; pointer-events: none;
+  filter: drop-shadow(0 0 8px rgba(255, 214, 120, .95));
   animation: twinkle 2.2s ease-in-out infinite;
 }
+.naka-tree svg { width: 100%; height: 100%; display: block; }
 .pin-cat svg { width: 14px; height: 14px; }
 .pedestrian svg { width: 22px; height: 28px; display: block; animation: step-l 0.45s ease-in-out infinite; }
 .pedestrian[data-gait="granny"] svg { animation-duration: 0.72s; }
@@ -359,6 +356,7 @@ button { cursor: pointer; }
 }
 .kagami { position: absolute; left: 18%; bottom: 28%; width: 28px; height: 22px; border-radius: 8px 8px 4px 4px; background: #fff; box-shadow: 0 8px 0 #f0a050; }
 .osechi { position: absolute; right: 18%; bottom: 26%; width: 36px; height: 28px; border-radius: 4px; background: #c45c4a; box-shadow: inset 0 0 0 3px #e7c48a, 0 6px 0 #8a5a4a; }
+.xmas-present { position: absolute; left: 42%; bottom: 28%; width: 28px; height: 22px; border-radius: 4px; background: #e15b5b; box-shadow: inset 0 8px 0 #ffe08a; }
 .osechi::before { content: ""; position: absolute; left: 6px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #f0c36a; box-shadow: 12px 2px 0 #7dbe8a, 6px 12px 0 #e15b5b; }
 .critter.lounge { position: relative; width: 64px; height: 46px; transform: rotate(-8deg); z-index: 4; }
 .critter.pose-1 { transform: rotate(14deg) scale(0.92); }
@@ -684,7 +682,7 @@ button { cursor: pointer; }
 .score b { display: block; font-size: 16px; }
 .score span { font-size: 11px; color: var(--ink-soft); }
 .icon-btn {
-  width: 40px; height: 40px; border-radius: 14px;
+  width: 44px; height: 44px; border-radius: 14px;
   border: 0; background: var(--card); box-shadow: var(--shadow);
   font-size: 18px;
 }
@@ -888,7 +886,9 @@ button { cursor: pointer; }
   .hud { flex-wrap: wrap; }
   .hud-buttons { flex-wrap: wrap; justify-content: flex-end; max-width: 176px; }
   .maplibregl-ctrl-top-right { top: 156px; }
-  .icon-btn { width: 40px; height: 40px; border-radius: 12px; font-size: 16px; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 12px; font-size: 16px; }
+  .btn.tiny, .tab, .choice, #photo-bar button, .bubble-go, #btn-hurry { min-height: 44px; min-width: 44px; }
+  .maplibregl-ctrl-group button { width: 44px; height: 44px; }
   .compass { top: 148px; max-width: calc(100% - 20px); }
   .compass .meta { min-width: 0; }
   .compass .meta strong, .compass .meta small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }

@@ -238,12 +238,15 @@ const MISSIONS = [
     id: "vintage", secret: true, glyph: "shirt", area: "Shimokitazawa", areaJa: "下北沢",
     title: "Vintage rack", titleJa: "古着",
     blurb: "Dig through New York Joe Exchange in Shimokitazawa.",
-    verb: "Browse", verbJa: "見る",
-    kind: "confirm",
-    prompt: "Denim, jackets, and a speaker that has opinions.",
+    verb: "Try on", verbJa: "着る",
+    kind: "choice",
+    prompt: "A scarf and a hat are on the rack. Trying them on is enough.",
     promptJa: "ニューヨークジョー",
-    button: "Flip the rack", buttonJa: "ラックをめくる",
-    reward: "The good jacket was behind the first one. You already knew that.",
+    choices: [
+      { id: "scarf", label: "マフラー", sub: "Scarf", line: "The scarf sits lightly. You put it back, and keep the warmth." },
+      { id: "hat", label: "帽子", sub: "Hat", line: "The hat is a little big. You tip it once and leave it on the rack." }
+    ],
+    reward: "The rack goes back to its ordinary tangle.",
     tipTitle: "Local tip",
     tip: "Shimokitazawa's side streets are where Tokyo buys secondhand clothes. New York Joe Exchange is a long-running American-vintage shop in that tangle. Prices are on the tags. Trying things on is welcome, and leaving with nothing is also a normal outcome."
   },
@@ -1347,10 +1350,15 @@ const MISSIONS = [
     id: "daikoku-yu", secret: true, glyph: "bath", area: "Nakameguro", areaJa: "中目黒",
     title: "Alley bath Daikoku-yu", titleJa: "大黒湯",
     blurb: "Daikoku-yu, a neighborhood bath off the Nakameguro lanes.",
-    verb: "Bathe", verbJa: "入る", kind: "confirm",
-    prompt: "The noren is up. Inside, a painted Fuji, then yuzu in the water.",
-    promptJa: "大黒湯", button: "Step in", buttonJa: "入る",
-    reward: "Yuzu, warm tiles, and a coffee milk for the walk out.",
+    verb: "Bathe", verbJa: "入る", kind: "ritual",
+    prompt: "Wash, rinse, then soak. A wooden bucket waits by the stool.",
+    promptJa: "洗って、流して、つかる",
+    steps: [
+      { label: "洗う", sub: "Wash" },
+      { label: "流す", sub: "Rinse" },
+      { label: "つかる", sub: "Soak" }
+    ],
+    reward: "Yuzu steam, warm tiles, and a fruit milk for the walk out.",
     tipTitle: "Local tip",
     tip: "Daikoku-yu is node/6464748991 in Kami-Meguro. It is a real neighborhood bath."
   },
@@ -1382,6 +1390,72 @@ const MISSIONS = [
     prompt: "She asks where the mittens were.",
     promptJa: "ミトン", button: "Give them back", buttonJa: "返す",
     reward: "Mino pulls the mittens on. The slope feels less cold."
+  },
+  {
+    id: "naka-stroll", secret: false, glyph: "lantern", area: "Marunouchi", areaJa: "丸の内",
+    title: "Naka-dori evening stroll", titleJa: "仲通りの夜歩き",
+    when: { month: 12, from: 24, to: 25 },
+    blurb: "A short evening walk under the champagne-gold trees on Marunouchi Naka-dori.",
+    verb: "Walk", verbJa: "歩く", kind: "confirm",
+    prompt: "The trees are lit. Walk slowly enough to see each one.",
+    promptJa: "仲通り", button: "Walk the avenue", buttonJa: "歩く",
+    reward: "Gold light on the pavement. The street name stays readable.",
+    tipTitle: "Local tip",
+    tip: "Marunouchi Naka-dori is way/145405913. The winter lights are on this avenue."
+  },
+  {
+    id: "xmas-morning", secret: false, glyph: "lantern", area: "Shibuya", areaJa: "渋谷",
+    title: "Christmas morning present", titleJa: "クリスマスの朝",
+    when: { month: 12, from: 25, to: 25 },
+    blurb: "At home, a tiny present waits beside a sleepy companion.",
+    verb: "Open", verbJa: "あける", kind: "confirm",
+    prompt: "The ribbon is small. The morning is still quiet.",
+    promptJa: "プレゼント", button: "Open it slowly", buttonJa: "あける",
+    reward: "A tiny bell. The companion yawns and stays close."
+  },
+  {
+    id: "xmas-leftovers", secret: false, glyph: "bowl", area: "Shibuya", areaJa: "渋谷",
+    title: "The last cake slice", titleJa: "ケーキののこり",
+    when: { month: 12, from: 25, to: 25 },
+    needs: ["xmas-morning"],
+    blurb: "One slice of Christmas cake is left. A neighbor would share it.",
+    verb: "Share", verbJa: "分ける", kind: "confirm",
+    prompt: "The strawberry is still bright. Knock once.",
+    promptJa: "のこり", button: "Share the slice", buttonJa: "分ける",
+    reward: "The plate comes back empty, and the neighbor smiles."
+  },
+  {
+    id: "reload-lane", secret: false, glyph: "lane", area: "Shimokitazawa", areaJa: "下北沢",
+    title: "Reload terrace lane", titleJa: "リロードの路地",
+    blurb: "The lane by reload, on the old railway trace in Shimokitazawa.",
+    verb: "Walk", verbJa: "歩く", kind: "confirm",
+    prompt: "The buildings lean in. Each door has a small face.",
+    promptJa: "リロード", button: "Walk the lane", buttonJa: "歩く",
+    reward: "A short lane, and the station still close.",
+    tipTitle: "Local tip",
+    tip: "reload is node/10684537405 on the old railway trace in Shimokitazawa."
+  },
+  {
+    id: "bonus-track", secret: false, glyph: "lane", area: "Shimokitazawa", areaJa: "下北沢",
+    title: "Bonus Track lane", titleJa: "ボーナストラック",
+    blurb: "Bonus Track, a small lane of shops on the old railway trace.",
+    verb: "Walk", verbJa: "歩く", kind: "confirm",
+    prompt: "The lane is short. A bookshop window is still lit.",
+    promptJa: "ボーナストラック", button: "Walk through", buttonJa: "通り抜ける",
+    reward: "You come out by the station street again.",
+    tipTitle: "Local tip",
+    tip: "Bonus Track is the lane named on OpenStreetMap by node/14481406201."
+  },
+  {
+    id: "shrine-cat", secret: true, glyph: "cat", area: "Shimokitazawa", areaJa: "下北沢",
+    title: "Dusk shrine cat", titleJa: "夕暮れの猫",
+    blurb: "A cat at Shinryu-ji appears when the shop street turns gold.",
+    verb: "Bow", verbJa: "おじぎ", kind: "confirm",
+    prompt: "The cat sits by the temple step. It does not ask to be picked up.",
+    promptJa: "真龍寺の猫", button: "Bow once", buttonJa: "おじぎ",
+    reward: "The cat blinks. A small health charm stays in your pocket.",
+    tipTitle: "Local tip",
+    tip: "Shinryu-ji is node/1851291191, one lane back from the Shimokitazawa shops."
   }
 ];
 
@@ -1520,7 +1594,13 @@ const EXTRA_PLACES = [
   { id: "daikoku", mission: "daikoku-yu", name: "Daikoku-yu", nameJa: "大黒湯", areaJa: "上目黒", lat: 35.6417361, lng: 139.6897017, osm: "node/6464748991", radius: 32 },
   { id: "mitten-slope", mission: "mitten-1", name: "Mitten on the slope", nameJa: "坂のミトン", areaJa: "神楽坂", lat: 35.7010229, lng: 139.7411765, osm: "way/27740520", radius: 36 },
   { id: "mitten-lane", mission: "mitten-2", name: "Mitten in the lane", nameJa: "路地のミトン", areaJa: "神楽坂", lat: 35.7019482, lng: 139.7408736, osm: "way/54937472", radius: 28 },
-  { id: "mitten-door", mission: "mitten-3", name: "Mino's mittens", nameJa: "みののミトン", areaJa: "神楽坂", lat: 35.7016717, lng: 139.7397085, osm: "node/1576537098", radius: 28 }
+  { id: "mitten-door", mission: "mitten-3", name: "Mino's mittens", nameJa: "みののミトン", areaJa: "神楽坂", lat: 35.7016717, lng: 139.7397085, osm: "node/1576537098", radius: 28 },
+  { id: "naka-stroll-pin", mission: "naka-stroll", name: "Naka-dori stroll", nameJa: "仲通りの夜歩き", areaJa: "丸の内", lat: 35.6835439, lng: 139.7640031, osm: "way/145405913", radius: 48 },
+  { id: "xmas-morning-home", mission: "xmas-morning", name: "Christmas morning", nameJa: "クリスマスの朝", areaJa: "渋谷", lat: 35.65955, lng: 139.70235, osm: "player-home", radius: 28 },
+  { id: "xmas-leftover-home", mission: "xmas-leftovers", name: "Last cake slice", nameJa: "ケーキののこり", areaJa: "渋谷", lat: 35.65955, lng: 139.70235, osm: "player-home", radius: 28 },
+  { id: "reload", mission: "reload-lane", name: "reload", nameJa: "リロード", areaJa: "下北沢", lat: 35.6631126, lng: 139.6696564, osm: "node/10684537405", radius: 32 },
+  { id: "bonus", mission: "bonus-track", name: "Bonus Track", nameJa: "ボーナストラック", areaJa: "下北沢", lat: 35.6591336, lng: 139.6638798, osm: "node/14481406201", radius: 32 },
+  { id: "shinryu-cat", mission: "shrine-cat", name: "Shinryu-ji cat", nameJa: "真龍寺の猫", areaJa: "下北沢", lat: 35.6638042, lng: 139.6675721, osm: "node/1851291191", radius: 32 }
 ];
 
 const PLACES = STATIONS.map((s) => ({
