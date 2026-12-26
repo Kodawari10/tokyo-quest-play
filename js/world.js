@@ -819,16 +819,11 @@ const MISSIONS = [
     id: "osoji", secret: false, glyph: "lane", area: "Shibuya", areaJa: "渋谷",
     title: "Year-end clean", titleJa: "大掃除",
     when: { ranges: [{ month: 12, from: 26, to: 30 }] },
-    blurb: "Dust the shelf, wipe the window, shake the futon. A kadomatsu waits for the door.",
-    verb: "Tidy", verbJa: "掃く", kind: "ritual",
-    prompt: "The room is small. The clean is too.",
+    blurb: "Dust the shelf, wipe the window, shake the futon, then find what the clean turned up.",
+    verb: "Tidy", verbJa: "掃く", kind: "clean",
+    prompt: "Tap the dust, wipe the window, then look under the futon.",
     promptJa: "大掃除",
-    steps: [
-      { label: "棚", sub: "Dust" },
-      { label: "窓", sub: "Wipe" },
-      { label: "布団", sub: "Shake" }
-    ],
-    reward: "The room smells like sun. A kadomatsu stands at the door."
+    reward: "The room smells like sun. A lost mitten was under the futon, and a kadomatsu stands at the door."
   },
   {
     id: "amazake", secret: false, season: "fuyu", glyph: "torii", area: "Kagurazaka", areaJa: "神楽坂",
@@ -1009,9 +1004,9 @@ const MISSIONS = [
     blurb: "Your rented room near Shibuya. Mikan, tea, and the quilt. Come back any time after.",
     tipTitle: "Local tip",
     tip: "This pin is the player's rented room, not a surveyed shop. The shelves keep the small things the stories left behind.",
-    verb: "Sit", verbJa: "はいる", kind: "confirm",
-    prompt: "Friends come in from the cold. The mandarins are already peeled.",
-    promptJa: "みかんとお茶", button: "Lift the quilt", buttonJa: "入る",
+    verb: "Peel", verbJa: "むく", kind: "peel",
+    prompt: "Peel one mikan under the quilt. The companion can nap here after.",
+    promptJa: "みかんとお茶",
     reward: "Someone leaves a hanten on the chair. The quilt stays warm."
   },
   {
@@ -1254,6 +1249,77 @@ const MISSIONS = [
     prompt: "The lacquer box is small. Tomorrow can wait until the food is ready.",
     promptJa: "おせち", button: "Set the box out", buttonJa: "並べる",
     reward: "The osechi box sits by the window. The year is almost ready."
+  },
+  {
+    id: "kagami-buy", secret: false, glyph: "rice", area: "Shibuya", areaJa: "渋谷",
+    title: "Kagami mochi", titleJa: "鏡餅を買う",
+    when: { month: 12, from: 26, to: 31 },
+    blurb: "A small kagami mochi from the Dogenzaka convenience store.",
+    verb: "Buy", verbJa: "買う", kind: "confirm",
+    prompt: "The two rounds sit in a clear box. One orange waits on top.",
+    promptJa: "鏡餅", button: "Take the box", buttonJa: "買う",
+    reward: "The kagami mochi waits by the window until the new year.",
+    tipTitle: "Local tip",
+    tip: "This stop is the 7-Eleven on Dogenzaka, node/3745365123. Kagami mochi is a year-end shop item, not a shrine offering."
+  },
+  {
+    id: "soba-prep", secret: false, glyph: "bowl", area: "Kagurazaka", areaJa: "神楽坂",
+    title: "Soba for the last night", titleJa: "年越しそばのしたく",
+    when: { month: 12, from: 26, to: 31 },
+    blurb: "Buy the year-end soba before the last evening. Komoro Soba is the counter.",
+    verb: "Buy", verbJa: "買う", kind: "confirm",
+    prompt: "The noodles are for the night the year turns.",
+    promptJa: "したく", button: "Buy the soba", buttonJa: "買う",
+    reward: "The bag is light. New Year's Eve can wait until the noodles are home.",
+    tipTitle: "Local tip",
+    tip: "Komoro Soba in Kagurazaka is node/1075317938. Toshikoshi soba is eaten on the last night of the year."
+  },
+  {
+    id: "kichi-taiyaki", secret: false, glyph: "candy", area: "Kichijoji", areaJa: "吉祥寺",
+    title: "Taiyaki Sora", titleJa: "たい焼き そら",
+    blurb: "Taiyaki Sora on Inokashira-dori in Kichijoji.",
+    verb: "Buy", verbJa: "買う", kind: "confirm",
+    prompt: "The iron is warm. The fish is for walking, not for saving.",
+    promptJa: "たい焼き", button: "Take one", buttonJa: "買う",
+    reward: "The tail is the sweet part. The park is still ahead.",
+    tipTitle: "Local tip",
+    tip: "Taiyaki Sora is node/6269378017 on Inokashira-dori."
+  },
+  {
+    id: "harmonica-taiyaki", secret: false, glyph: "candy", area: "Kichijoji", areaJa: "吉祥寺",
+    title: "Amane taiyaki", titleJa: "天音のたい焼き",
+    blurb: "Amane in Harmonica Yokocho. The taiyaki has a crisp wing.",
+    verb: "Buy", verbJa: "買う", kind: "confirm",
+    prompt: "The lane is narrow. The iron is already warm.",
+    promptJa: "羽根つき", button: "Take one", buttonJa: "買う",
+    reward: "The wing is crisp. The lane keeps the smell.",
+    tipTitle: "Local tip",
+    tip: "Taiyaki Amane is node/14134404913 inside Harmonica Yokocho, way/145129803."
+  },
+  {
+    id: "kichi-menchi", secret: false, glyph: "bowl", area: "Kichijoji", areaJa: "吉祥寺",
+    title: "Satou menchi", titleJa: "さとうのメンチ",
+    blurb: "Niku no Satou at the edge of Harmonica Yokocho. A hot menchi-katsu from the window.",
+    verb: "Buy", verbJa: "買う", kind: "confirm",
+    prompt: "The line is for the takeaway window. Eat it while it crackles.",
+    promptJa: "揚げたて", button: "Take one", buttonJa: "買う",
+    reward: "The crust crackles. Harmonica Yokocho is two steps further in.",
+    tipTitle: "Local tip",
+    tip: "Niku no Satou is node/982125464, the butcher at the Harmonica Yokocho edge. This is not the Yanaka menchi shop."
+  },
+  {
+    id: "hachiman-mochi", secret: false, glyph: "rice", area: "Kichijoji", areaJa: "吉祥寺",
+    title: "Shrine mochi", titleJa: "八幡宮の餅つき",
+    when: { month: 12, from: 26, to: 31 },
+    blurb: "Year-end pounding at Musashino Hachimangu. Keep the mallet on the beat.",
+    verb: "Pound", verbJa: "つく", kind: "rhythm",
+    prompt: "Tap the glowing mallet. Keep the shrine beat. Then choose the coating.",
+    promptJa: "きねの拍",
+    choices: [
+      { id: "kinako", label: "きなこ", sub: "Kinako", line: "The shrine mochi is round. Kinako snows over it." },
+      { id: "anko", label: "あんこ", sub: "Anko", line: "The shrine mochi is round. Sweet bean in the middle." }
+    ],
+    reward: "The shrine mochi is round. The year-end court is quiet after."
   },
   {
     id: "keyaki", secret: false, glyph: "leaf", area: "Roppongi", areaJa: "六本木",
@@ -1600,7 +1666,13 @@ const EXTRA_PLACES = [
   { id: "xmas-leftover-home", mission: "xmas-leftovers", name: "Last cake slice", nameJa: "ケーキののこり", areaJa: "渋谷", lat: 35.65955, lng: 139.70235, osm: "player-home", radius: 28 },
   { id: "reload", mission: "reload-lane", name: "reload", nameJa: "リロード", areaJa: "下北沢", lat: 35.6631126, lng: 139.6696564, osm: "node/10684537405", radius: 32 },
   { id: "bonus", mission: "bonus-track", name: "Bonus Track", nameJa: "ボーナストラック", areaJa: "下北沢", lat: 35.6591336, lng: 139.6638798, osm: "node/14481406201", radius: 32 },
-  { id: "shinryu-cat", mission: "shrine-cat", name: "Shinryu-ji cat", nameJa: "真龍寺の猫", areaJa: "下北沢", lat: 35.6638042, lng: 139.6675721, osm: "node/1851291191", radius: 32 }
+  { id: "shinryu-cat", mission: "shrine-cat", name: "Shinryu-ji cat", nameJa: "真龍寺の猫", areaJa: "下北沢", lat: 35.6638042, lng: 139.6675721, osm: "node/1851291191", radius: 32 },
+  { id: "kagami-seven", mission: "kagami-buy", name: "7-Eleven kagami mochi", nameJa: "セブンの鏡餅", areaJa: "道玄坂", lat: 35.6583169, lng: 139.6998049, osm: "node/3745365123", radius: 34 },
+  { id: "soba-prep-komoro", mission: "soba-prep", name: "Komoro Soba prep", nameJa: "小諸そばのしたく", areaJa: "神楽坂", lat: 35.7038522, lng: 139.7358806, osm: "node/1075317938", radius: 34 },
+  { id: "taiyaki-sora", mission: "kichi-taiyaki", name: "Taiyaki Sora", nameJa: "たい焼き そら", areaJa: "吉祥寺", lat: 35.7049446, lng: 139.5714417, osm: "node/6269378017", radius: 28 },
+  { id: "amane-taiyaki", mission: "harmonica-taiyaki", name: "Amane taiyaki", nameJa: "たい菓子本舗天音", areaJa: "吉祥寺", lat: 35.7038544, lng: 139.579181, osm: "node/14134404913", radius: 26 },
+  { id: "satou-menchi", mission: "kichi-menchi", name: "Niku no Satou", nameJa: "肉のサトウ", areaJa: "吉祥寺", lat: 35.7039948, lng: 139.5790496, osm: "node/982125464", radius: 26 },
+  { id: "hachimangu", mission: "hachiman-mochi", name: "Musashino Hachimangu", nameJa: "武蔵野八幡宮", areaJa: "吉祥寺", lat: 35.7076347, lng: 139.5799935, osm: "way/41293320", radius: 42 }
 ];
 
 const PLACES = STATIONS.map((s) => ({

@@ -216,6 +216,20 @@ const STORIES = [
       { label: "The pond was quieter", reply: "The ending is the quiet bank, and the same small gift.", flag: "ending-pond", rinGift: true, yen: 10 }
     ]}
   ]},
+  { id: "sora", name: "Sora", nameJa: "そら", role: "Taiyaki", acrossDays: true, chapters: [
+    { on: "kichi-taiyaki", text: "Sora turns the iron and asks whether you will eat the taiyaki now.", choices: [
+      { label: "Now, while it is warm", reply: "She says the tail is the best part.", flag: "warm", yen: 10 },
+      { label: "Save it for the park", reply: "She wraps it so the park can wait.", flag: "park", yen: 10 }
+    ]},
+    { on: "swan", text: "The next day she is on the pond bank. She asks how the boat felt.", choices: [
+      { label: "Slow and round", reply: "She says slow is the right speed.", yen: 10 },
+      { label: "I stayed on the bank", reply: "She says the bank is a fine ride.", yen: 10 }
+    ]},
+    { on: "harmonica-taiyaki", text: "She walked into Harmonica Yokocho. She asks what you will keep.", choices: [
+      { label: "The warm tail", reply: "The ending matches the first taiyaki.", flag: "ending-tail", soraGift: true, yen: 15 },
+      { label: "The quiet pond", reply: "The ending is the pond, and the same small gift.", flag: "ending-pond", soraGift: true, yen: 10 }
+    ]}
+  ]},
   { id: "kinu", name: "Kinu", nameJa: "きぬばあ", role: "Dango", chapters: [
     { on: "dango", text: "Kinu wraps the dango before you choose. The green one is the street's own.", choices: [
       { label: "Kusa, the green one", reply: "She says that is the one people walk here for.", flag: "kusa", yen: 10 },
@@ -442,6 +456,7 @@ function renderHome() {
     return `<i class="sticker s-${s.id}" style="left:${12 + (i % 4) * 22}%;top:${18 + (i % 3) * 18}%">${sticker.label}</i>`;
   }).join("");
   const kagami = (state.toys || []).some((t) => t.id === "kagami-mochi") ? `<div class="kagami" aria-hidden="true"></div>` : "";
+  const kotatsuHome = typeof seasonId === "function" && seasonId() === "fuyu" ? `<div class="kotatsu-home" aria-hidden="true"></div>` : "";
   const osechiOn = typeof inWhen === "function" && inWhen({ ranges: [{ month: 12, from: 28, to: 31 }, { month: 1, from: 1, to: 3 }] });
   const osechi = osechiOn || (state.toys || []).some((t) => t.id === "osechi-box") ? `<div class="osechi" aria-hidden="true"></div>` : "";
   const xmasMorning = typeof inWhen === "function" && inWhen({ month: 12, from: 25, to: 25 });
@@ -452,6 +467,7 @@ function renderHome() {
       ${kagami}
       ${osechi}
       ${present}
+      ${kotatsuHome}
       <div class="room-shelf-art">${placed}</div>
       <div class="photo-frame">${drafts}</div>
     </div>`;
@@ -496,7 +512,10 @@ function storyOfferFor(missionId) {
     const npc = STORIES[n];
     const prog = taleOf(npc.id);
     const chapter = npc.chapters[prog.chapter];
-    if (chapter && chapter.on === missionId) return { npc: npc, index: prog.chapter, chapter: chapter };
+    if (chapter && chapter.on === missionId) {
+      if (npc.acrossDays && prog.chapter > 0 && prog.day === dateKey()) return null;
+      return { npc: npc, index: prog.chapter, chapter: chapter };
+    }
   }
   return null;
 }
@@ -552,6 +571,12 @@ function applyTale(choiceIndex) {
       ? { id: "lane-cloth", name: "Counter cloth", nameJa: "カウンターの布" }
       : { id: "smell-skewer", name: "Smell-map skewer", nameJa: "においの串" });
   }
+  if (choice.soraGift) {
+    const tail = prog.flags.lastIndexOf("warm") > prog.flags.lastIndexOf("park");
+    giveToy(tail
+      ? { id: "taiyaki-tail", name: "Taiyaki tail", nameJa: "たい焼きのしっぽ" }
+      : { id: "pond-crumb", name: "Park crumb", nameJa: "公園のくず" });
+  }
   if (choice.minoGift) {
     const hands = prog.flags.lastIndexOf("one") > prog.flags.lastIndexOf("stones");
     giveToy(hands
@@ -577,6 +602,7 @@ function applyTale(choiceIndex) {
     if (typeof buildMarkers === "function") buildMarkers();
   }
   prog.chapter += 1;
+  prog.day = typeof dateKey === "function" ? dateKey() : "";
   if (!state.locals) state.locals = {};
   state.locals[offer.npc.id] = Math.min(4, prog.chapter);
   if (prog.chapter === 2) giveToy({ id: "friend-gift-" + offer.npc.id, name: "A small gift", nameJa: offer.npc.nameJa + "の贈り物" });
@@ -616,7 +642,12 @@ const DISHES = {
   osechi: ["おせち", "Osechi"],
   "xmas-chicken": ["チキン", "Christmas chicken"],
   "konbini-chicken": ["チキン", "Konbini chicken"],
-  "daikoku-yu": ["コーヒー牛乳", "Coffee milk"]
+  "daikoku-yu": ["コーヒー牛乳", "Coffee milk"],
+  "kichi-taiyaki": ["たい焼き", "Taiyaki"],
+  "harmonica-taiyaki": ["たい焼き", "Amane taiyaki"],
+  "kichi-menchi": ["メンチカツ", "Menchi-katsu"],
+  "kagami-buy": ["鏡餅", "Kagami mochi"],
+  "soba-prep": ["年越しそば", "Year-end soba"]
 };
 
 function noteDish(missionId, detail) {

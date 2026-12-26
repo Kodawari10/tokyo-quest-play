@@ -306,8 +306,8 @@ button { cursor: pointer; }
 #map.snowing ~ .atmosphere .snowflake, #map.snowing .snowflake { display: block; }
 #map.eve-flurry ~ .atmosphere .snowflake { display: block; opacity: 0.7; animation-duration: 11s; }
 .naka-tree {
-  width: 36px; height: 64px; pointer-events: none;
-  filter: drop-shadow(0 0 8px rgba(255, 214, 120, .95));
+  width: 52px; height: 78px; pointer-events: none; margin-bottom: -8px;
+  filter: drop-shadow(0 0 10px rgba(255, 214, 120, .9));
   animation: twinkle 2.2s ease-in-out infinite;
 }
 .naka-tree svg { width: 100%; height: 100%; display: block; }
@@ -521,6 +521,28 @@ button { cursor: pointer; }
   border-radius: 12px 12px 6px 6px; background: #f7efe4; box-shadow: inset 0 -4px 0 #e7c48a;
   pointer-events: none;
 }
+.sprite.breath .bob::after, #map.cold-breath .pedestrian::after {
+  content: ""; position: absolute; left: 64%; top: 12%; width: 14px; height: 10px; border-radius: 50%;
+  background: rgba(255,255,255,.95); box-shadow: 8px -4px 0 -1px rgba(255,255,255,.7);
+  animation: breath-puff 2.4s ease-in-out infinite; pointer-events: none;
+}
+@keyframes breath-puff { 50% { transform: translate(6px, -5px) scale(1.15); opacity: 0.15; } }
+.kotatsu-home {
+  position: absolute; left: 38%; bottom: 18%; width: 54px; height: 28px;
+  border-radius: 6px; background: #c45c4a; box-shadow: inset 0 8px 0 #e7c48a;
+}
+.kotatsu-home::after {
+  content: ""; position: absolute; left: 8px; top: -8px; width: 10px; height: 10px; border-radius: 50%;
+  background: #f0a050; box-shadow: 12px 2px 0 #e7b83a, 22px 0 0 #f0a050;
+}
+.clean-board, .peel-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; }
+.clean-board button, .peel-board button {
+  min-height: 44px; border: 0; border-radius: 14px; background: #fff; color: inherit; font-weight: 700;
+}
+.clean-board button.on, .peel-board button.on { background: #f7e7c8; color: var(--ink-soft); }
+.peel-board { grid-template-columns: repeat(4, 1fr); }
+.scene-art .fit-turn { transform-box: fill-box; transform-origin: center bottom; animation: fit-turn 3.4s ease-in-out infinite; }
+@keyframes fit-turn { 0%, 100% { transform: scaleX(1); } 45% { transform: scaleX(0.18); } 55% { transform: scaleX(-1); } }
 .sprite.kotatsu-nap .bob::after {
   content: ""; position: absolute; left: 2px; top: 62px; width: 78px; height: 26px;
   border-radius: 6px; background: #c45c4a; opacity: 0.92; pointer-events: none;
@@ -967,8 +989,14 @@ button { cursor: pointer; }
 .capsule { height: 64px; display: grid; place-items: center; font-weight: 700; background: #fff; border-radius: 16px; margin-bottom: 8px; }
 .toy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
 .toy { background: #fff; border: 0; border-radius: 16px; padding: 8px 6px; text-align: center; color: inherit; }
-.toy b { display: block; font-size: 14px; }
-.toy small { display: block; color: var(--ink-soft); font-size: 11px; }
+.toy b { display: block; font-size: 14px; white-space: nowrap; }
+.toy small { display: block; color: var(--ink-soft); font-size: 11px; white-space: nowrap; }
+.home-card .toy b, .home-card .toy small { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+@media (max-width: 400px) {
+  .home-card .toy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-card .toy { padding: 8px 4px; }
+  .home-card .toy b { font-size: 13px; }
+}
 .toy.on { box-shadow: 0 0 0 2px #f28aaa; }
 .toy:disabled { opacity: 0.45; }
 .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }

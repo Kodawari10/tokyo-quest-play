@@ -171,6 +171,9 @@ let saveTimer = 0;
 let movedSinceSave = false;
 let waitTimer = 0;
 let ritual = 0;
+let cleanPhase = 0;
+let cleanHits = {};
+let peelN = 0;
 let cardPlace = null;
 let cardMode = "play";
 
@@ -471,6 +474,7 @@ function initMap() {
     syncZoomChrome();
     if (!state.introduced && state.coach < COACH.length) showCoach();
     syncWarmTrail();
+    syncNakaTrees();
     const inner = document.querySelector(".maplibregl-ctrl-attrib-inner");
     if (inner && !/OpenStreetMap/.test(inner.textContent)) {
       inner.insertAdjacentHTML("beforeend", ' © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> © <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a>');
@@ -588,6 +592,7 @@ let panCachePoint = null;
 let panShot = null;
 let panPad = 0;
 let panBuilding = false;
+let panOffMap = null;
 function rememberPanShot() {
   if (window.innerWidth >= 520 || !map || panCacheOn || panBuilding) return;
   panBuilding = true;
@@ -596,41 +601,51 @@ function rememberPanShot() {
   const mapEl = document.getElementById("map");
   const w = mapEl.clientWidth;
   const h = mapEl.clientHeight;
-  if (w > window.innerWidth + 4 || h > window.innerHeight + 4) { panBuilding = false; return; }
   const pad = 96;
   const center = map.getCenter();
   const zoom = map.getZoom();
-  const later = (fn) => {
-    if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 400 });
-    else setTimeout(fn, 32);
-  };
-  later(() => {
-    requestAnimationFrame(() => {
-      mapEl.style.width = (w + pad * 2) + "px";
-      mapEl.style.height = (h + pad * 2) + "px";
-      mapEl.style.marginLeft = (-pad) + "px";
-      mapEl.style.marginTop = (-pad) + "px";
-      map.resize();
-      map.jumpTo({ center: center, zoom: zoom });
-      requestAnimationFrame(() => {
-        const wide = map.getCanvas();
-        if (!panShot) panShot = document.createElement("canvas");
-        panShot.width = wide.width;
-        panShot.height = wide.height;
-        try { panShot.getContext("2d").drawImage(wide, 0, 0); panPad = pad; }
-        catch (err) { panShot = null; panPad = 0; }
-        requestAnimationFrame(() => {
-          mapEl.style.width = "";
-          mapEl.style.height = "";
-          mapEl.style.marginLeft = "";
-          mapEl.style.marginTop = "";
-          map.resize();
-          map.jumpTo({ center: center, zoom: zoom });
-          panBuilding = false;
-        });
-      });
+  let host = document.getElementById("pan-offscreen");
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "pan-offscreen";
+    host.setAttribute("aria-hidden", "true");
+    document.body.appendChild(host);
+  }
+  host.style.cssText = "position:fixed;left:-4000px;top:0;width:" + (w + pad * 2) + "px;height:" + (h + pad * 2) + "px;pointer-events:none;visibility:hidden;";
+  if (!panOffMap) {
+    panOffMap = new maplibregl.Map({
+      container: host,
+      style: "css/cartoon-style.json",
+      center: [center.lng, center.lat],
+      zoom: zoom,
+      interactive: false,
+      attributionControl: false,
+      fadeDuration: 0,
+      pixelRatio: 0.75
     });
-  });
+  } else {
+    panOffMap.resize();
+    panOffMap.jumpTo({ center: [center.lng, center.lat], zoom: zoom });
+  }
+  let settled = false;
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    try {
+      const wide = panOffMap.getCanvas();
+      if (!panShot) panShot = document.createElement("canvas");
+      panShot.width = wide.width;
+      panShot.height = wide.height;
+      panShot.getContext("2d").drawImage(wide, 0, 0);
+      panPad = pad;
+    } catch (err) {
+      panShot = null;
+      panPad = 0;
+    }
+    panBuilding = false;
+  };
+  panOffMap.once("idle", finish);
+  setTimeout(finish, 900);
 }
 function startPanCache(e) {
   if (window.innerWidth >= 520 || !map) return;
@@ -761,7 +776,9 @@ function step(dt) {
     sp.classList.toggle("nap", restPose === "nap");
     sp.classList.toggle("wake", restPose === "wake");
     const homeNap = restPose === "nap" && dist(here(), { lat: 35.65955, lng: 139.70235 }) < 55 && seasonId() === "fuyu";
+    const breath = seasonId() === "fuyu" && (state.hour < 9 || state.hour >= 17);
     sp.classList.toggle("kotatsu-nap", homeNap);
+    sp.classList.toggle("breath", breath);
     sp.classList.toggle("snow-nap", restPose === "nap" && snowingNow() && !homeNap);
     const glance = stepNear;
     sp.classList.toggle("look-east", !moving && !!glance && glance.lng > state.lng);
@@ -1102,9 +1119,11 @@ function applySky() {
   const snowOn = snowingNow() || inWhen({ month: 12, from: 24, to: 24 });
   state.snow = snowOn;
   el.classList.toggle("snowing", snowOn);
+  el.classList.toggle("cold-breath", seasonId() === "fuyu" && (state.hour < 9 || state.hour >= 17));
   if (map && map.getLayer("roof-snow")) map.setPaintProperty("roof-snow", "fill-opacity", snowOn ? 0.72 : 0);
   if (map && map.getLayer("roof-rim")) map.setPaintProperty("roof-rim", "line-opacity", snowOn ? 0.95 : 0);
   if (map && map.getLayer("roof-ridge")) map.setPaintProperty("roof-ridge", "line-opacity", snowOn ? 0.88 : 0);
+  if (typeof syncNakaAvenue === "function") syncNakaAvenue();
   const decor = inWhen({ ranges: [{ month: 12, from: 26, to: 31 }, { month: 1, from: 1, to: 7 }] });
   document.querySelectorAll(".pin-marker").forEach((pin) => {
     pin.classList.toggle("kadomatsu", decor);
@@ -1145,20 +1164,67 @@ const NAKA_LINE = [
   [35.682900, 139.763790], [35.682281, 139.763591], [35.682132, 139.763541]
 ];
 let nakaMarkers = [];
+function nakaSamples() {
+  const pts = [];
+  for (let i = 0; i < NAKA_LINE.length - 1; i++) {
+    const a = NAKA_LINE[i];
+    const b = NAKA_LINE[i + 1];
+    for (let s = 0; s < 4; s++) {
+      const t = s / 4;
+      pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+  }
+  pts.push(NAKA_LINE[NAKA_LINE.length - 1]);
+  return pts;
+}
+function nakaLineData() {
+  return {
+    type: "Feature",
+    properties: {},
+    geometry: { type: "LineString", coordinates: NAKA_LINE.map(([lat, lng]) => [lng, lat]) }
+  };
+}
+function syncNakaAvenue() {
+  if (!map) return;
+  try {
+  const data = nakaLineData();
+  if (!map.getSource("naka-avenue")) {
+    map.addSource("naka-avenue", { type: "geojson", data: data });
+    map.addLayer({
+      id: "naka-canopy", type: "line", source: "naka-avenue",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#2f5a3c", "line-width": 38, "line-opacity": 0.9, "line-blur": 0.6 }
+    });
+    map.addLayer({
+      id: "naka-glow", type: "line", source: "naka-avenue",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#ffe7ae", "line-width": 4, "line-opacity": 0.92, "line-dasharray": [0.3, 1.5] }
+    });
+  } else map.getSource("naka-avenue").setData(data);
+  const on = inWhen({ month: 12, from: 24, to: 25 }) && (state.hour >= 17 || state.hour < 6);
+  ["naka-canopy", "naka-glow"].forEach((id) => {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+  });
+  } catch (err) { /* style may still be settling */ }
+}
 function syncNakaTrees() {
   nakaMarkers.forEach((mk) => mk.remove());
   nakaMarkers = [];
   if (!map) return;
+  syncNakaAvenue();
   if (!inWhen({ month: 12, from: 24, to: 25 })) return;
   if (!(state.hour >= 17 || state.hour < 6)) return;
   const bounds = map.getBounds();
-  NAKA_LINE.forEach(([lat, lng], i) => {
+  nakaSamples().forEach(([lat, lng], i) => {
+    if (i % 2) return;
     if (!bounds.contains([lng, lat])) return;
-    const el = document.createElement("div");
-    el.className = "naka-tree";
-    el.innerHTML = `<svg viewBox="0 0 36 64" aria-hidden="true"><rect x="15" y="40" width="6" height="22" rx="2" fill="#8a5a4a"/><ellipse cx="18" cy="28" rx="14" ry="20" fill="#3f6a48"/><ellipse cx="18" cy="22" rx="10" ry="14" fill="#4f8458"/><circle cx="12" cy="24" r="2.2" fill="#ffe7ae"/><circle cx="22" cy="30" r="2" fill="#f0c36a"/><circle cx="18" cy="18" r="1.8" fill="#fff6d0"/><circle cx="14" cy="34" r="1.6" fill="#ffe7ae"/></svg>`;
-    el.style.animationDelay = (i * 0.18) + "s";
-    nakaMarkers.push(new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([lng, lat]).addTo(map));
+    [-0.00007, 0.00007].forEach((side, s) => {
+      const el = document.createElement("div");
+      el.className = "naka-tree";
+      el.innerHTML = `<svg viewBox="0 0 48 72" aria-hidden="true"><rect x="21" y="46" width="6" height="24" rx="2" fill="#8a5a4a"/><ellipse cx="24" cy="30" rx="18" ry="22" fill="#3f6a48"/><ellipse cx="24" cy="22" rx="12" ry="14" fill="#4f8458"/><circle cx="14" cy="26" r="2.4" fill="#ffe7ae"/><circle cx="30" cy="32" r="2.2" fill="#f0c36a"/><circle cx="24" cy="18" r="2" fill="#fff6d0"/></svg>`;
+      el.style.animationDelay = ((i + s) * 0.1) + "s";
+      nakaMarkers.push(new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([lng + side, lat]).addTo(map));
+    });
   });
 }
 function syncLanterns() {
@@ -2016,6 +2082,9 @@ function openCard(place) {
   cardPlace = place;
   cardMode = "play";
   ritual = 0;
+  cleanPhase = 0;
+  cleanHits = {};
+  peelN = 0;
   mochiTurned = false;
   bakeStep = 0;
   state.busy = true;
@@ -2138,6 +2207,19 @@ function renderCard() {
     controls = `<p>${esc(m.promptJa)}</p><p class="sub">${esc(m.prompt)}</p><div class="choices">` +
       m.choices.map((c) => `<button class="choice" data-choice="${esc(c.id)}"><b>${esc(c.label)}</b><span>${esc(c.sub)}</span></button>`).join("") +
       "</div>";
+  } else if (m.kind === "clean") {
+    const phase = [
+      { ja: "ほこりをはらう", spots: [["shelf", "棚"], ["sill", "窓辺"], ["floor", "床"]] },
+      { ja: "窓をふく", spots: [["left", "左"], ["mid", "中"], ["right", "右"]] },
+      { ja: "布団の下", spots: [["futon", "めくる"], ["corner", "すみ"], ["mitten", "さがす"]] }
+    ][cleanPhase] || { ja: "おしまい", spots: [] };
+    controls = `<p>${esc(m.promptJa)}</p><p class="sub">${esc(m.prompt)}</p>
+      <p id="clean-label">${phase.ja} · ${cleanPhase + 1} / 3</p>
+      <div class="clean-board">${phase.spots.map(([id, label]) => `<button type="button" data-clean="${id}" class="${cleanHits[id] ? "on" : ""}">${label}</button>`).join("")}</div>`;
+  } else if (m.kind === "peel") {
+    controls = `<p>${esc(m.promptJa)}</p><p class="sub">${esc(m.prompt)}</p>
+      <p id="peel-label">${peelN} / 4</p>
+      <div class="peel-board">${[0, 1, 2, 3].map((i) => `<button type="button" data-peel="${i}" class="${i < peelN ? "on" : ""}">むく</button>`).join("")}</div>`;
   } else if (m.kind === "ritual") {
     const dots = m.steps.map((s, i) => `<div class="step-dot${i < ritual ? " on" : ""}"></div>`).join("");
     const step = m.steps[ritual];
@@ -2150,7 +2232,7 @@ function renderCard() {
       <button class="btn primary" id="timing-tap" style="width:100%">${m.kind === "thermo" ? "止める Stop" : "いま Now"}</button>`;
     requestAnimationFrame(() => runTiming(m.reward || "Nice timing."));
   } else if (m.kind === "rhythm") {
-    const beats = m.id === "mochi" ? ["ぺ", "っ", "ん"] : ["す", "す", "る"];
+    const beats = (m.id === "mochi" || m.id === "hachiman-mochi") ? ["ぺ", "っ", "ん"] : ["す", "す", "る"];
     controls = `<p>${esc(m.promptJa || "")}</p><p class="sub">${esc(m.prompt || "")}</p>
       <div class="rhythm">
         <button type="button" data-beat="0">${beats[0]}</button>
@@ -2799,8 +2881,8 @@ function finish(detailLine) {
   burst();
   if (m.id === "fireworks") playFireworks();
   if (m.id === "sento" || m.id === "alley-sento") state.energy = 3;
-  if (m.id === "mochi") {
-    grantWear("scarf");
+  if (m.id === "mochi" || m.id === "hachiman-mochi") {
+    if (m.id === "mochi") grantWear("scarf");
     const anko = state.mochiFlavor === "anko";
     giveToy(anko
       ? { id: "anko-mochi", name: "Anko mochi", nameJa: "あんこ餅" }
@@ -2808,6 +2890,7 @@ function finish(detailLine) {
     giveToy({ id: "kagami-mochi", name: "Kagami mochi", nameJa: "鏡餅" });
   }
   if (m.id === "kotatsu") {
+    state.kotatsuNap = true;
     grantWear("hanten");
     giveToy({ id: "mikan-charm", name: "Mikan charm", nameJa: "みかんのお守り" });
   }
@@ -2823,6 +2906,12 @@ function finish(detailLine) {
   if (m.id === "cat-sketch") giveToy({ id: "yanaka-cat-friend", name: "Yanaka cat friend", nameJa: "谷中の猫ともだち" });
   if (m.id === "hagoita") giveToy({ id: "hagoita", name: "Battledore", nameJa: hagoPaddle === "cat" ? "猫の羽子板" : hagoPaddle === "fuji" ? "富士の羽子板" : "鶴の羽子板" });
   if (m.id === "osoji") state.doorPine = true;
+  if (m.id === "kagami-buy") giveToy({ id: "kagami-mochi", name: "Kagami mochi", nameJa: "鏡餅" });
+  if (m.id === "soba-prep") state.sobaReady = true;
+  if (m.id === "kichi-taiyaki") giveToy({ id: "sora-taiyaki", name: "Taiyaki", nameJa: "たい焼き" });
+  if (m.id === "harmonica-taiyaki") giveToy({ id: "amane-taiyaki", name: "Amane taiyaki", nameJa: "天音のたい焼き" });
+  if (m.id === "kichi-menchi") giveToy({ id: "satou-menchi", name: "Satou menchi", nameJa: "さとうのメンチ" });
+  if (m.id === "osoji") giveToy({ id: "found-mitten", name: "Found mitten", nameJa: "みつけたミトン" });
   if (m.id === "osechi") giveToy({ id: "osechi-box", name: "Osechi box", nameJa: "おせち" });
   if (m.id === "hatsuhinode") {
     const phase = sunrisePhase();
@@ -2928,6 +3017,8 @@ function bind() {
     const choice = e.target.closest("[data-choice]");
     const confirmBtn = e.target.closest("[data-confirm]");
     const ritualBtn = e.target.closest("[data-ritual]");
+    const cleanBtn = e.target.closest("[data-clean]");
+    const peelBtn = e.target.closest("[data-peel]");
     const cont = e.target.closest("#card-continue");
     const benchShow = e.target.closest("#bench-show");
     const beat = e.target.closest("[data-beat]");
@@ -3126,7 +3217,7 @@ function bind() {
         state.yen += 40;
         line += " The sign matches. +¥40.";
       }
-      if (m.id === "mochi") state.mochiFlavor = c.id;
+      if (m.id === "mochi" || m.id === "hachiman-mochi") state.mochiFlavor = c.id;
       if (m.id === "vintage") state.vintagePick = c.id;
       if (m.id === "present") {
         state.emote = "♪";
@@ -3147,7 +3238,7 @@ function bind() {
         if (rhythmHits >= 3) {
           clearTimeout(rhythmTimer);
           const m = missionById(cardPlace.mission);
-          if (m.id === "mochi" && !mochiTurned) {
+          if ((m.id === "mochi" || m.id === "hachiman-mochi") && !mochiTurned) {
             const box = document.querySelector(".rhythm");
             if (box) box.outerHTML = `<button class="btn primary" id="mochi-turn" type="button" style="width:100%">返す Turn the mochi</button>`;
             return;
@@ -3163,7 +3254,7 @@ function bind() {
         }
       } else {
         rhythmHits = 0;
-        showToast(missionById(cardPlace.mission).id === "mochi" ? "The mallet missed. Follow the glow." : "Off the beat. Follow the glowing bowl.");
+        showToast((missionById(cardPlace.mission).id === "mochi" || missionById(cardPlace.mission).id === "hachiman-mochi") ? "The mallet missed. Follow the glow." : "Off the beat. Follow the glowing bowl.");
       }
     } else if (pull) {
       pullGacha();
@@ -3196,6 +3287,26 @@ function bind() {
       else showToast("Not that jacket.");
     } else if (fortune) {
       drawFortune();
+    } else if (cleanBtn) {
+      const id = cleanBtn.dataset.clean;
+      if (cleanPhase === 2 && id === "mitten" && !cleanHits.futon) {
+        showToast("Lift the futon first.");
+        return;
+      }
+      cleanHits[id] = true;
+      const donePhase = cleanPhase === 2 ? (cleanHits.futon && cleanHits.mitten) : Object.keys(cleanHits).length >= 3;
+      if (donePhase) {
+        cleanPhase += 1;
+        cleanHits = {};
+        if (cleanPhase >= 3) finish("The room smells like sun. A lost mitten was under the futon, and a kadomatsu stands at the door.");
+        else renderCard();
+      } else renderCard();
+      return;
+    } else if (peelBtn) {
+      peelN = Math.min(4, peelN + 1);
+      if (peelN >= 4) finish("The mikan is open. The quilt stays warm, and the companion can nap here.");
+      else renderCard();
+      return;
     } else if (ritualBtn) {
       const m = missionById(cardPlace.mission);
       ritual += 1;
